@@ -6,7 +6,8 @@ import {
   View,
   Alert,
   KeyboardAvoidingView,
-  Platform
+  Platform, 
+  StyleSheet
 } from 'react-native';
 import { supabase } from '@/lib/supabase';
 
@@ -57,9 +58,10 @@ export default function LoginScreen() {
 
   return (
     <KeyboardAvoidingView
+      style={styles.wrapper}
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
-      <View>
+      <View style={ styles.container }>
         <Text>Welcome Back</Text>
         <Text>Sign in to your account to continue</Text>
 
@@ -98,3 +100,18 @@ export default function LoginScreen() {
     </KeyboardAvoidingView>
   );
 }
+
+
+const styles = StyleSheet.create({
+  wrapper: {
+    flex: 1,                 
+    backgroundColor: '#245809',
+    justifyContent: 'center', 
+    alignItems: 'center',   
+  },
+  container: {
+    width: '100%',           
+    paddingHorizontal: 24,
+    alignItems: 'center',
+  },
+});
