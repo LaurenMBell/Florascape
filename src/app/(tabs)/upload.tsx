@@ -1,11 +1,9 @@
 import * as ImagePicker from 'expo-image-picker';
 import { useState } from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as Linking from "expo-linking";
 import { supabase } from '@/lib/supabase';
-import * as FileSystem from 'expo-file-system';
-import { useAuthContext } from '@/hooks/use-auth-context';
 import { decode } from 'base64-arraybuffer';
 
 import Button from '@/components/buttons/button';
@@ -17,28 +15,33 @@ import IconButton from '@/components/buttons/icon-button';
 
 const PlaceholderImage = require('@/assets/images/upload_default.png');
 
+async function uploadPhoto(asset: ImagePicker.ImagePickerAsset) {
+  if (!asset.base64) throw new Error('Image has no base64 data');
 
+  const { data: { user }, error: userError } = await supabase.auth.getUser();
+  if (userError || !user) throw new Error('Not signed in');
+
+  const ext = asset.mimeType?.split('/')[1] ?? 'jpg';
+  const path = `${user.id}/${Date.now()}.${ext}`;
+
+  const { error } = await supabase.storage
+    .from('sighting_upload_photos')
+    .upload(path, decode(asset.base64), {
+      contentType: asset.mimeType ?? 'image/jpeg',
+    });
+
+  if (error) throw error;
+  return path;
+}
 
 export default function UploadScreen() {
-  
-
   const [asset, setAsset] = useState<ImagePicker.ImagePickerAsset | null>(null);
   const [showAppOptions, setShowAppOptions] = useState(false);
+  const [uploading, setUploading] = useState(false);
 
   const handleResult = async (result: ImagePicker.ImagePickerResult) => {
-    const { profile } = useAuthContext();
-    const { data: { user }, error } = await supabase.from('profiles').select().eq('id',profile.id).single();
-
     if (!result.canceled) {
       setAsset(result.assets[0]);
-
-      const img = result.assets[0];
-
-      const base64 = await FileSystem.readAsStringAsync(img.uri, { encoding: 'base64' });
-      const filePath = `${user!.id}/${new Date().getTime()}.${img.type === 'image' ? 'png' : 'mp4'}`;
-      const contentType = img.type === 'image' ? 'image/png' : 'video/mp4';
-      await supabase.storage.from('files').upload(filePath, decode(base64), { contentType });
-
       setShowAppOptions(true);
     }
   };
@@ -67,7 +70,6 @@ export default function UploadScreen() {
 
     const result = await ImagePicker.launchCameraAsync({
       mediaTypes: ['images'],
-      allowsEditing: true,
       allowsMultipleSelection: true,
       quality: .8, //
       exif: true, // photo metadata
@@ -83,12 +85,21 @@ export default function UploadScreen() {
     setShowAppOptions(false);
   };
 
-  const onAddSighting = () => {
-    // we will implement this later
-  };
+  const onAddSighting = async () => {
+    if (!asset || uploading) return;
+    setUploading(true);
+    try {
+      const photoPath = await uploadPhoto(asset);
+      alert('Successful sighting upload!'); 
+      console.log('uploaded:', photoPath);
+      onReset();
 
-  const onSaveImageAsync = async () => {
-    // we will implement this later
+    } catch (e: any) {
+      console.error(e);
+      alert(`Upload failed: ${e.message}`);
+    } finally {
+      setUploading(false);
+    }
   };
 
 
