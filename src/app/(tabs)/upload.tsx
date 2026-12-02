@@ -3,6 +3,10 @@ import { useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as Linking from "expo-linking";
+import { supabase } from '@/lib/supabase';
+import * as FileSystem from 'expo-file-system';
+import { useAuthContext } from '@/hooks/use-auth-context';
+import { decode } from 'base64-arraybuffer';
 
 import Button from '@/components/buttons/button';
 import ImageViewer from '@/components/image-viewer';
@@ -13,13 +17,28 @@ import IconButton from '@/components/buttons/icon-button';
 
 const PlaceholderImage = require('@/assets/images/upload_default.png');
 
+
+
 export default function UploadScreen() {
+  
+
   const [asset, setAsset] = useState<ImagePicker.ImagePickerAsset | null>(null);
   const [showAppOptions, setShowAppOptions] = useState(false);
 
-  const handleResult = (result: ImagePicker.ImagePickerResult) => {
+  const handleResult = async (result: ImagePicker.ImagePickerResult) => {
+    const { profile } = useAuthContext();
+    const { data: { user }, error } = await supabase.from('profiles').select().eq('id',profile.id).single();
+
     if (!result.canceled) {
       setAsset(result.assets[0]);
+
+      const img = result.assets[0];
+
+      const base64 = await FileSystem.readAsStringAsync(img.uri, { encoding: 'base64' });
+      const filePath = `${user!.id}/${new Date().getTime()}.${img.type === 'image' ? 'png' : 'mp4'}`;
+      const contentType = img.type === 'image' ? 'image/png' : 'video/mp4';
+      await supabase.storage.from('files').upload(filePath, decode(base64), { contentType });
+
       setShowAppOptions(true);
     }
   };
@@ -28,8 +47,12 @@ export default function UploadScreen() {
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ['images'],
       allowsEditing: true,
-      quality: 1,
+      allowsMultipleSelection: true,
+      quality: .8, //
       exif: true, // photo metadata
+      base64: true,
+      selectionLimit: 5,
+      shouldDownloadFromNetwork: true,
     });
     handleResult(result);
   };
@@ -45,8 +68,12 @@ export default function UploadScreen() {
     const result = await ImagePicker.launchCameraAsync({
       mediaTypes: ['images'],
       allowsEditing: true,
-      quality: 1,
-      exif: true,
+      allowsMultipleSelection: true,
+      quality: .8, //
+      exif: true, // photo metadata
+      base64: true,
+      selectionLimit: 5,
+      shouldDownloadFromNetwork: true,
     });
     handleResult(result);
   };
@@ -84,15 +111,6 @@ export default function UploadScreen() {
               onPress={onReset}
             />
             <CircleButton onPress={onAddSighting} />
-            <IconButton
-              icon={{
-                android: require('@expo/material-symbols/download.xml'),
-                ios: 'square.and.arrow.down',
-                web: 'download',
-              }}
-              label="Save"
-              onPress={onSaveImageAsync}
-            />
           </View>
         </View>
       ) : (
@@ -148,4 +166,6 @@ const styles = StyleSheet.create({
 tutorials and docs used: 
 - https://medium.com/@YAGNIK09/react-native-file-image-picker-with-expo-documentpicker-imagepicker-camera-2b3699b3db99
 - https://docs.expo.dev/versions/latest/sdk/imagepicker/
+- https://supabase.com/blog/react-native-storage
+- https://github.com/saimon24/react-native-resumable-upload-supabase
 */

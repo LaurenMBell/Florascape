@@ -5,6 +5,8 @@ import { StyleSheet, View, Text } from 'react-native';
 import { ProfileHeader } from '@/components/profile-header';
 import SignOutButton from '@/components/sign-out-button';
 import { supabase } from '@/lib/supabase'
+import { FileObject } from '@supabase/storage-js'
+
 
 type User = {
   uuid: string
