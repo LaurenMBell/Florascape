@@ -45,7 +45,7 @@ export default function ProfileScreen() {
       swapEditing();
       return;
     }
-    var old_bio = userData.biography;
+    const old_bio = userData.biography;
 
     const { data, error } = await supabase
       .from('profiles')
