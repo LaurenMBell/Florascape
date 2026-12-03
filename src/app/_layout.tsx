@@ -18,6 +18,8 @@ function RootNavigator() {
       <Stack.Protected guard={!isLoggedIn}>
         <Stack.Screen name="login" options={{ headerShown: false }} />
       </Stack.Protected>
+      <Stack.Screen name="index" options={{ headerShown: false }} />
+      {/* The above line can be ignored as the final feed will not be index.tsx */}
       <Stack.Screen name="+not-found" />
     </Stack>
   )
