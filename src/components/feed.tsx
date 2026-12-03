@@ -1,65 +1,22 @@
-import React from "react";
+import { View } from 'react-native';
+import { FlashList } from '@shopify/flash-list';
 import { FeedPost } from '@/components/feed-post';
-import { StyleSheet } from 'react-native';
-import { Host, Text, RNHostView } from '@expo/ui';
-import { FlashList } from "@shopify/flash-list";
-// If you decide to not use flash-list, remove it from package.json
+import { spacing } from '@/constants/theme';
 
+// Test posts until the list loads from Supabase
 const DATA = [
-  {
-    id: "b3e64550-e784-40f0-9257-246bda379534",
-    title: "First Item",
-  },
-  {
-    id: "1",
-    title: "Second Item",
-  },
+  { id: 'b3e64550-e784-40f0-9257-246bda379534' },
+  { id: '1' },
 ];
-
-type ItemProps = { title: string };
-
-function renderItem (item) {
-  return(
-    <FeedPost postId={'b3e64550-e784-40f0-9257-246bda379534'}/>
-  );
-}
 
 export function Feed() {
   return (
-    <RNHostView style={styles.container}>
-      <Host style={styles.headerHost}>
-        <Text textStyle={styles.textStyle}>
-          Feed Home
-        </Text>
-      </Host>
-      <FlashList
-        data={DATA}
-        renderItem={({ item }) => <FeedPost postId={item.id} />}
-        keyExtractor={item => item.id}
-        estimatedItemSize={120}
-        contentContainerStyle={styles.listContent}
-      />
-    </RNHostView>
+    <FlashList
+      data={DATA}
+      renderItem={({ item }) => <FeedPost postId={item.id} />}
+      keyExtractor={(item) => item.id}
+      contentContainerStyle={{ padding: spacing.xl }}
+      ItemSeparatorComponent={() => <View style={{ height: spacing.xl }} />}
+    />
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#21262d',
-    width: '100%',
-  },
-  headerHost: {
-    paddingHorizontal: 24,
-    paddingVertical: 16,
-    width: '100%',
-  },
-  listContent: {
-    paddingBottom: 20,
-  },
-  textStyle: {
-     color: '#ffffff',
-     fontSize: 18,
-     fontWeight: 'bold'
-  }
-});

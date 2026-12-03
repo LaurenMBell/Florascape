@@ -1,106 +1,61 @@
-import { StyleSheet } from 'react-native';
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
+import { Text } from 'react-native';
 import { supabase } from '@/lib/supabase';
-import { Host, Column, Row, Text } from '@expo/ui';
+import SinglePost from '@/components/single-post';
+import { colors } from '@/constants/theme';
 
 interface Post {
   id: string;
   created_at: string;
   lat: string;
   lng: string;
-  image_path: string;
+  image_path: string | null;
   likes: number;
   scientific_name: string;
   user_id: string;
 }
 
-interface Props {
-  postId: string;
-}
-
-export function FeedPost(props: Props) {
-  const [postData, setPostData] = useState<Post | null>(null);
+export function FeedPost({ postId }: { postId: string }) {
+  const [post, setPost] = useState<Post | null>(null);
+  const [imageUri, setImageUri] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  let post_id = props.postId;
-  console.log(post_id);
 
   useEffect(() => {
-    async function getPostData() {
+    async function load() {
       const { data, error } = await supabase
         .from('sighting_with_location')
         .select()
-        .eq('id', post_id)
-        .single()
-        .returns<Post>();
+        .eq('id', postId)
+        .single<Post>();
 
       if (error) {
         setError(error.message);
         return;
       }
-      setPostData(data ?? null);
+      setPost(data);
+
+      if (data.image_path) {
+        const { data: signed } = await supabase.storage
+          .from('sighting_upload_photos')
+          .createSignedUrl(data.image_path, 60 * 60);
+        setImageUri(signed?.signedUrl ?? null);
+      }
     }
 
-    getPostData();
-  }, [post_id]);
+    load();
+  }, [postId]);
 
   if (error) {
-    return (
-      <Host style={styles.post}>
-        <Text textStyle={styles.errorText}>
-          Error loading post data: {error}
-        </Text>
-      </Host>
-    );
+    return <Text style={{ color: colors.text }}>Couldn't load post: {error}</Text>;
   }
+  if (!post) return null;
 
   return (
-    <Host style={styles.post}>
-      <Column spacing={8}>
-        <Row spacing={4}>
-          <Text textStyle={{ color: '#ffffff', fontSize: 20, fontWeight: '600' }}>
-            Post ID: {props.postId}
-          </Text>
-        </Row>
-        {postData && (
-          <>
-            <Text textStyle={styles.postText}>
-              {postData?.scientific_name || 'Loading details...'}
-            </Text>
-            <Text textStyle={styles.postText}>
-              {postData?.lat ?? 'Loading details...'}
-            </Text>
-            <Text textStyle={styles.postText}>
-              {postData?.lng ?? 'Loading details...'}
-            </Text>
-            <Text textStyle={styles.postText}>
-              {postData?.user_id ?? 'Loading details...'}
-            </Text>
-          </>
-        )}
-      </Column>
-    </Host>
+    <SinglePost
+      displayName={post.user_id}
+      imageUri={imageUri ?? undefined}
+      likes={post.likes}
+      sightedDate={new Date(post.created_at).toLocaleDateString()}
+    />
   );
 }
-
-const styles = StyleSheet.create({
-  post: {
-    width: '70%',
-    minHeight: 200,
-    alignSelf: 'center',
-    paddingHorizontal: 24,
-    paddingVertical: 16,
-    backgroundColor: '#30363d',
-    borderBottomWidth: 1,
-    borderBottomColor: '#414952',
-    marginVertical: 8,
-    borderRadius: 8,
-  },
-  errorText: {
-    color: '#ff6b6b',
-    fontSize: 14
-  },
-  postText: {
-    color: '#8b949e',
-    fontSize: 14 ,
-  }
-});

@@ -7,7 +7,7 @@ import { colors, radius, spacing, typography } from '@/constants/theme';
 type Props = {
   displayName: string;
   avatarUri?: string;
-  imageUri: string;
+  imageUri?: string;
   likes: number;
   sightedDate: string;
   caption?: string;
@@ -54,7 +54,11 @@ export default function SinglePost({
       </View>
 
       {/* Photo */}
-      <Image source={{ uri: imageUri }} style={styles.image} />
+            {imageUri ? (
+              <Image source={{ uri: imageUri }} style={styles.image} />
+            ) : (
+              <View style={[styles.image, styles.imagePlaceholder]} />
+            )}
 
       {plantIdentification ? <Text style={styles.caption}>{plantIdentification}</Text> : null}
       {caption ? <Text style={styles.caption}>{caption}</Text> : null}
@@ -72,4 +76,5 @@ const styles = StyleSheet.create({
    likeCount: { fontSize: 16, color: colors.textMuted },
    image: { width: '100%', aspectRatio: 4 / 3, borderRadius: radius.md },
    caption: typography.body,
+   imagePlaceholder: { backgroundColor: colors.surface },
  });
