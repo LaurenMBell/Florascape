@@ -1,10 +1,11 @@
 //LOGGED IN USER'S PROFILE PAGE
 import { useAuthContext } from '@/hooks/use-auth-context';
 import { useEffect, useState } from 'react';
-import { StyleSheet, View, Text, Switch, ActivityIndicator } from 'react-native';
+import { StyleSheet, View, Text, Switch, ActivityIndicator, TextInput } from 'react-native';
 import { ProfileHeader } from '@/components/profile-header';
 import SignOutButton from '@/components/sign-out-button';
 import { supabase } from '@/lib/supabase';
+import Button from '@/components/buttons/button'
 
 type User = {
   uuid: string
@@ -26,7 +27,40 @@ export default function ProfileScreen() {
   const { profile } = useAuthContext();
   const [ userData, setUserData ] = useState<User | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [isEnabled, setIsEnabled] = useState(false);
+  const [ publicity, setPublicity ] = useState(false);
+  const [ isEditing, setEditing ] = useState(false);
+  const [ bio, setBio ] = useState("Biography Placeholder");
+
+  function swapEditing() {
+    if(bio == "Biography Placeholder"){
+      setBio(userData.biography)
+    }
+    setEditing(!isEditing)
+    return isEditing;
+  }
+
+  async function saveChanges() {
+    if (!profile?.id) return;
+    if ( userData.biography == bio && userData.is_public == publicity) {
+      swapEditing();
+      return;
+    }
+    var old_bio = userData.biography;
+
+    const { data, error } = await supabase
+      .from('profiles')
+      .update({ is_public: publicity, biography: bio })
+      .eq('id', profile.id)
+      .select();
+
+    if (error) {
+      console.log('Error updating profile:', error.message);
+    } else {
+      setUserData(prev => prev ? {...prev, is_public: publicity, biography: bio} : null)
+      console.log('Updated successfully');
+      swapEditing();
+    }
+  }
 
   useEffect(() => {
     async function getUserData() {
@@ -49,22 +83,7 @@ export default function ProfileScreen() {
   }, [profile]); // [profile] makes it re-render when profile changes
 
   async function toggleSwitch() {
-    if (!profile?.id) return;
-
-    setUserData(prev => prev ? { ...prev, is_public: !userData.is_public } : null);
-
-    const { data, error } = await supabase
-      .from('profiles')
-      .update({ is_public: !userData.is_public })
-      .eq('id', profile.id)
-      .select();
-
-    if (error) {
-      console.log('Error updating profile:', error.message);
-      setUserData(prev => prev ? { ...prev, is_public: !userData.is_public } : null);
-    } else {
-      console.log('Updated successfully:');
-    }
+    setPublicity(!publicity);
   }
 
   if (error) {
@@ -95,14 +114,32 @@ export default function ProfileScreen() {
         level={userData.level}
         xpProgress={userData.experience}
       />
-      <Text>Public: {userData.is_public.toString()} </Text>
-      <Switch
-        trackColor={{false: '#767577', true: '#81b0ff'}}
-        thumbColor={'#f4f3f4'}
-        ios_backgroundColor="#3e3e3e"
-        onValueChange={toggleSwitch}
-        value={userData.is_public}
-      />
+      {isEditing ? <>{/* Conditional if. yes it's ugly*/}
+        <TextInput
+          multiline
+          style={styles.input}
+          onChangeText={setBio}
+          value={bio}
+        />
+        <Text>Public: {publicity.toString()} </Text>
+        <Switch
+          trackColor={{false: '#767577', true: '#81b0ff'}}
+          thumbColor={'#f4f3f4'}
+          ios_backgroundColor="#3e3e3e"
+          onValueChange={toggleSwitch}
+          value={publicity}
+        />
+
+        <Button theme="primary" label="Save Changes" onPress={saveChanges} />
+      </>
+
+      :<>{/* Conditional else*/}
+        <Text style={styles.input}>{userData.biography}</Text>
+        <Text>Public: {userData.is_public.toString()} </Text>
+        <Button theme="primary" label="Edit Profile" onPress={swapEditing} />
+      </>
+      }
+      <Text>Editing: {isEditing.toString()} </Text>
       <SignOutButton />
     </View>
   );
@@ -119,5 +156,14 @@ const styles = StyleSheet.create({
   text: {
     fontSize: 30,
     color: '#fff',
+  },
+  input: {
+    width: '20%',
+    flexShrink: 1,
+    flex: 0.5,
+    height: 40,
+    margin: 12,
+    borderWidth: 1,
+    padding: 10,
   },
 });
