@@ -156,15 +156,12 @@ export default function ProfileScreen() {
                 {userData.is_public ? 'Public profile' : 'Private profile'}
               </Text>
               <PrimaryButton label="Edit Profile" onPress={swapEditing} />
+              <SignOutButton/>
             </>
           )}
         </View>
 
         <PinnedSightings sightings={SAMPLE_PINNED} />
-
-        <View style={styles.signOut}>
-          <SignOutButton />
-        </View>
       </ScrollView>
     </Screen>
   );
