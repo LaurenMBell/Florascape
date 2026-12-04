@@ -57,8 +57,7 @@
           "configureAndroidBackup": true
         }
       ],
-      ["@maplibre/maplibre-react-native"]
-      ],
+      ["@maplibre/maplibre-react-native"],
       "expo-status-bar",
       "expo-web-browser"
     ],

@@ -38,6 +38,7 @@ export default function MapScreen() {
         ref={mapRef}
         mapStyle={"https://tiles.openfreemap.org/styles/liberty"}
         touchRotate={false}
+        touchPitch={false}
         onRegionIsChanging={handleRegionChanging}
         onPress={(event) => {handleMapPress(event)}}
       >
