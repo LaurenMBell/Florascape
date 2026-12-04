@@ -9,7 +9,6 @@ import {
   Platform, 
   StyleSheet
 } from 'react-native';
-import { useState } from 'react';
 import { router } from 'expo-router';
 import { supabase } from '@/lib/supabase';
 import { AuthFooter, AuthLayout } from '@/components/auth-layout';
