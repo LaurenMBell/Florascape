@@ -104,7 +104,7 @@ export default function CreateAccountScreen() {
   return (
     <AuthLayout
       title="Create an account"
-      subtitle="Start collecting the plants you spot."
+      subtitle="Welcome to Florascape!!"
       footer={
         <AuthFooter
           text="Already have an account?"

@@ -38,7 +38,7 @@ export default function LoginScreen() {
   return (
     <AuthLayout
       title="Welcome back"
-      subtitle="Sign in to keep logging your sightings."
+      subtitle="Sign in to keep logging your sightings!!"
       footer={
         <AuthFooter
           text="New to Florascape?"

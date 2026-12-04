@@ -1,12 +1,23 @@
 //LOGGED IN USER'S PROFILE PAGE
 import { useAuthContext } from '@/hooks/use-auth-context';
 import { useEffect, useState } from 'react';
-import { StyleSheet, View, Text, Switch, ActivityIndicator, TextInput } from 'react-native';
+import { StyleSheet, View, Text, Switch, ActivityIndicator, TextInput, ScrollView } from 'react-native';
 import { ProfileHeader } from '@/components/profile-header';
+import { PinnedSightings, type PinnedSighting } from '@/components/pinned-sightings';
+import Screen from '@/components/screen';
 import SignOutButton from '@/components/sign-out-button';
 import { supabase } from '@/lib/supabase';
-import Button from '@/components/buttons/button'
+import { PrimaryButton } from '@/components/buttons/primary-button';
+import { colors, radius, spacing, typography } from '@/constants/theme';
 
+// TODO: decide how much XP each level needs
+const XP_GOAL = 40000;
+
+// TODO: replace with the user's real pinned sightings
+const SAMPLE_PINNED: PinnedSighting[] = [
+  { id: '1', name: 'Douglas Fir', date: '11/27', image: require('@/assets/images/douglas-fir-1.jpg') },
+  { id: '2', name: 'Ponderosa Pine', date: '10/13', image: require('@/assets/images/Ponderosa-22-08-06-UNM10.jpeg') },
+];
 type User = {
   uuid: string
   created_at: string
@@ -29,11 +40,13 @@ export default function ProfileScreen() {
   const [error, setError] = useState<string | null>(null);
   const [ publicity, setPublicity ] = useState(false);
   const [ isEditing, setEditing ] = useState(false);
-  const [ bio, setBio ] = useState("Biography Placeholder");
+  const [ bio, setBio ] = useState('');
 
   function swapEditing() {
-    if(bio == "Biography Placeholder"){
-      setBio(userData.biography)
+    // When opening the editor, start from the saved bio and privacy setting
+    if (!isEditing && userData) {
+      setBio(userData.biography ?? '');
+      setPublicity(userData.is_public);
     }
     setEditing(!isEditing)
     return isEditing;
@@ -41,12 +54,11 @@ export default function ProfileScreen() {
 
   async function saveChanges() {
     if (!profile?.id) return;
+    if (!userData) return;
     if ( userData.biography == bio && userData.is_public == publicity) {
       swapEditing();
       return;
     }
-    const old_bio = userData.biography;
-
     const { data, error } = await supabase
       .from('profiles')
       .update({ is_public: publicity, biography: bio })
@@ -88,82 +100,113 @@ export default function ProfileScreen() {
 
   if (error) {
     return (
-      <View style={styles.container}>
-        <Text>Error loading profile data: {error}</Text>
-      </View>
-    )
+      <Screen style={styles.centered}>
+        <Text style={typography.body}>Error loading profile data: {error}</Text>
+      </Screen>
+    );
   }
 
   if (!profile || !userData) {
     return (
-      <View style={styles.container}>
-        <ActivityIndicator size="large" color="#81b0ff" />
-      </View>
+      <Screen style={styles.centered}>
+        <ActivityIndicator size="large" color={colors.primary} />
+      </Screen>
     );
   }
 
   return (
-    <View style={styles.container}>
-      <Text>PROFILE - MOBILE</Text>
-      <ProfileHeader
-        displayName={userData.username}
-        avatarUri={undefined}
-        friendCount={userData.friend_count}
-        favoritePlant={userData.favorite_species}
-        totalSightings={userData.total_sightings}
-        level={userData.level}
-        xpProgress={userData.experience}
-      />
-      {isEditing ? <>{/* Conditional if. yes it's ugly*/}
-        <TextInput
-          multiline
-          style={styles.input}
-          onChangeText={setBio}
-          value={bio}
-        />
-        <Text>Public: {publicity.toString()} </Text>
-        <Switch
-          trackColor={{false: '#767577', true: '#81b0ff'}}
-          thumbColor={'#f4f3f4'}
-          ios_backgroundColor="#3e3e3e"
-          onValueChange={toggleSwitch}
-          value={publicity}
+    <Screen>
+      <ScrollView contentContainerStyle={styles.content}>
+        <ProfileHeader
+          displayName={userData.username}
+          avatarUri={userData.avatar_uri ?? undefined}
+          friendCount={userData.friend_count ?? 0}
+          totalSightings={userData.total_sightings ?? 0}
+          level={userData.level ?? 1}
+          xp={userData.experience ?? 0}
+          xpGoal={XP_GOAL}
         />
 
-        <Button theme="primary" label="Save Changes" onPress={saveChanges} />
-      </>
+        <View style={styles.bioCard}>
+          {isEditing ? (
+            <>
+              <TextInput
+                multiline
+                style={styles.bioInput}
+                onChangeText={setBio}
+                value={bio}
+                placeholder="Write a short bio"
+                placeholderTextColor={colors.textMuted}
+              />
+              <View style={styles.switchRow}>
+                <Text style={typography.body}>Public profile</Text>
+                <Switch
+                  trackColor={{ false: '#c9cfc0', true: colors.primary }}
+                  thumbColor={colors.white}
+                  onValueChange={toggleSwitch}
+                  value={publicity}
+                />
+              </View>
+              <PrimaryButton label="Save Changes" onPress={saveChanges} />
+            </>
+          ) : (
+            <>
+              <Text style={typography.body}>{userData.biography || 'No bio yet.'}</Text>
+              <Text style={typography.caption}>
+                {userData.is_public ? 'Public profile' : 'Private profile'}
+              </Text>
+              <PrimaryButton label="Edit Profile" onPress={swapEditing} />
+            </>
+          )}
+        </View>
 
-      :<>{/* Conditional else*/}
-        <Text style={styles.input}>{userData.biography}</Text>
-        <Text>Public: {userData.is_public.toString()} </Text>
-        <Button theme="primary" label="Edit Profile" onPress={swapEditing} />
-      </>
-      }
-      <Text>Editing: {isEditing.toString()} </Text>
-      <SignOutButton />
-    </View>
+        <PinnedSightings sightings={SAMPLE_PINNED} />
+
+        <View style={styles.signOut}>
+          <SignOutButton />
+        </View>
+      </ScrollView>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#25292e',
+  centered: {
     justifyContent: 'center',
     alignItems: 'center',
-    gap: 16
+    padding: spacing.xl,
   },
-  text: {
-    fontSize: 30,
-    color: '#fff',
+  content: {
+    flexGrow: 1,
+    gap: spacing.lg,
   },
-  input: {
-    width: '20%',
-    flexShrink: 1,
-    flex: 0.5,
-    height: 40,
-    margin: 12,
+  bioCard: {
+    marginHorizontal: spacing.lg,
+    padding: spacing.lg,
+    gap: spacing.sm,
+    alignItems: 'center',
+    backgroundColor: colors.surfaceRaised,
+    borderRadius: radius.md,
+  },
+  bioInput: {
+    ...typography.body,
+    width: '100%',
+    minHeight: 80,
+    padding: spacing.md,
+    textAlignVertical: 'top',
+    backgroundColor: colors.white,
+    borderRadius: radius.sm,
     borderWidth: 1,
-    padding: 10,
+    borderColor: colors.primaryTint,
+  },
+  switchRow: {
+    width: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  signOut: {
+    alignItems: 'center',
+    paddingBottom: spacing.xl,
   },
 });
