@@ -13,6 +13,7 @@ export const colors = {
   primaryTint: 'rgba(46, 107, 62, 0.15)',
   onPrimary: '#ffffff',     // text on primary
   badge: '#9b30d9',
+  error: '#b3261e',
 
   // Text & icons
   text: '#1f3a24',
