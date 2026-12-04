@@ -1,13 +1,14 @@
 import { NativeTabs } from 'expo-router/native-tabs';
+import { colors } from '@/constants/theme';
 
 export default function TabLayout() {
   return (
-    <NativeTabs
-      tintColor="#ffd33d"
-      backgroundColor="#25292e"
-      indicatorColor="rgba(255, 211, 61, 0.2)" //sets the color of the indicator behind the active tab on android/web
-      rippleColor="rgba(255, 211, 61, 0.3)" //sets the color of the ripple effect on android
-    >
+  <NativeTabs
+    tintColor={colors.primary}
+    backgroundColor={colors.surface}
+    indicatorColor={colors.primaryTint}
+    rippleColor={colors.primaryTint}
+  >
 
       <NativeTabs.Trigger name="game">
         <NativeTabs.Trigger.Label>Game</NativeTabs.Trigger.Label>
@@ -47,5 +48,3 @@ export default function TabLayout() {
     </NativeTabs>
   );
 }
-
-

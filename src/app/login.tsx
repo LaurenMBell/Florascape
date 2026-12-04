@@ -9,17 +9,25 @@ import {
   Platform, 
   StyleSheet
 } from 'react-native';
+import { useState } from 'react';
+import { router } from 'expo-router';
 import { supabase } from '@/lib/supabase';
+import { AuthFooter, AuthLayout } from '@/components/auth-layout';
+import { FormField } from '@/components/form-field';
+import { PrimaryButton } from '@/components/buttons/primary-button';
+import { colors } from '@/constants/theme';
 
 export default function LoginScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  // Handle Supabase Sign In
   async function handleSignIn() {
-    if (!email || !password) {
-      Alert.alert('Error', 'Please enter both email and password.');
+    setError(null);
+
+    if (!email.trim() || !password) {
+      setError('Please enter your email and password.');
       return;
     }
 
@@ -28,90 +36,54 @@ export default function LoginScreen() {
       email: email.trim(),
       password,
     });
-
-    if (error) {
-      Alert.alert('Sign In Failed', error.message);
-    }
     setLoading(false);
-  }
 
-  // Handle Supabase Sign Up (Optional convenience feature)
-  async function handleSignUp() {
-    if (!email || !password) {
-      Alert.alert('Error', 'Please enter both email and password.');
-      return;
-    }
-
-    setLoading(true);
-    const { error } = await supabase.auth.signUp({
-      email: email.trim(),
-      password,
-    });
-
+    // On success, the auth provider notices the new session and the
+    // root layout switches to the tabs on its own.
     if (error) {
-      Alert.alert('Sign Up Failed', error.message);
-    } else {
-      Alert.alert('Success', 'Check your inbox for email verification if enabled!');
+      setError(error.message);
     }
-    setLoading(false);
   }
 
   return (
-    <KeyboardAvoidingView
-      style={styles.wrapper}
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+    <AuthLayout
+      title="Welcome back"
+      subtitle="Sign in to keep logging your sightings!!"
+      footer={
+        <AuthFooter
+          text="New to Florascape?"
+          linkLabel="Create an account"
+          onPress={() => router.replace('/create-account')}
+        />
+      }
     >
-      <View style={ styles.container }>
-        <Text>Welcome Back</Text>
-        <Text>Sign in to your account to continue</Text>
+      <FormField
+        label="Email"
+        value={email}
+        onChangeText={setEmail}
+        placeholder="you@example.com"
+        autoCapitalize="none"
+        autoComplete="email"
+        keyboardType="email-address"
+      />
+      <FormField
+        label="Password"
+        value={password}
+        onChangeText={setPassword}
+        placeholder="Your password"
+        secureTextEntry
+        autoCapitalize="none"
+        autoComplete="current-password"
+        onSubmitEditing={handleSignIn}
+      />
 
-        <TextInput
-          onChangeText={setEmail}
-          value={email}
-          placeholder="Email address"
-          placeholderTextColor="#999"
-          autoCapitalize="none"
-          keyboardType="email-address"
-        />
+      {error ? <Text style={styles.error}>{error}</Text> : null}
 
-        <TextInput
-          onChangeText={setPassword}
-          value={password}
-          secureTextEntry={true}
-          placeholder="Password"
-          placeholderTextColor="#999"
-          autoCapitalize="none"
-        />
-
-        <TouchableOpacity
-          disabled={loading}
-          onPress={handleSignIn}
-        >
-          <Text >{loading ? 'Processing...' : 'Sign In'}</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          disabled={loading}
-          onPress={handleSignUp}
-        >
-          <Text>Create Account</Text>
-        </TouchableOpacity>
-      </View>
-    </KeyboardAvoidingView>
+      <PrimaryButton label="Sign In" onPress={handleSignIn} loading={loading} />
+    </AuthLayout>
   );
 }
 
-
 const styles = StyleSheet.create({
-  wrapper: {
-    flex: 1,                 
-    backgroundColor: '#245809',
-    justifyContent: 'center', 
-    alignItems: 'center',   
-  },
-  container: {
-    width: '100%',           
-    paddingHorizontal: 24,
-    alignItems: 'center',
-  },
+  error: { fontSize: 13, color: colors.error, textAlign: 'center' },
 });
