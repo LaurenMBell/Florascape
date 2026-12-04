@@ -1,5 +1,14 @@
-import { useState } from 'react';
-import { StyleSheet, Text } from 'react-native';
+import React, { useState } from 'react';
+import {
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+  Alert,
+  KeyboardAvoidingView,
+  Platform, 
+  StyleSheet
+} from 'react-native';
 import { router } from 'expo-router';
 import { supabase } from '@/lib/supabase';
 import { AuthFooter, AuthLayout } from '@/components/auth-layout';
