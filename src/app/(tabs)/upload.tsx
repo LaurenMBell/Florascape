@@ -1,7 +1,3 @@
-/*
-ImagePicker.launchCameraAsync doesn't work on web, so web users will only have the option 
-upload photos from their filesystems
-*/
 import * as ImagePicker from 'expo-image-picker';
 import * as Linking from 'expo-linking';
 import * as Location from 'expo-location';
@@ -21,6 +17,7 @@ const PlaceholderImage = require('@/assets/images/upload_default.png');
 const BUCKET = 'sighting_upload_photos';
 
 type Organism = { scientific_name: string; common_name: string | null };
+type SearchState = { query: string; results: Organism[] };
 
 const organismLabel = (o: Organism) =>
   o.common_name ? `${o.common_name} (${o.scientific_name})` : o.scientific_name;
@@ -110,26 +107,23 @@ export default function UploadScreen() {
   // form state
   const [species, setSpecies] = useState<Organism | null>(null);
   const [speciesQuery, setSpeciesQuery] = useState('');
-  const [speciesResults, setSpeciesResults] = useState<Organism[]>([]);
-  const [searching, setSearching] = useState(false);
+  const [searchState, setSearchState] = useState<SearchState>({ query: '', results: [] });
   const [description, setDescription] = useState('');
   const [timeText, setTimeText] = useState('');
   const [latText, setLatText] = useState('');
   const [lngText, setLngText] = useState('');
 
+  // derived during render, not synced through an effect
+  const q = speciesQuery.replace(/[%,()]/g, ' ').trim(); // strip filter-special characters
+  const canSearch = q.length >= 2;
+  const searching = canSearch && searchState.query !== q;
+  const speciesResults = canSearch && searchState.query === q ? searchState.results : [];
+
   // debounced species search against the organism table
   useEffect(() => {
-    // characters with special meaning in PostgREST filters or ilike patterns
-    const q = speciesQuery.replace(/[%,()]/g, ' ').trim();
-    if (q.length < 2) {
-      setSpeciesResults([]);
-      setSearching(false);
-      return;
-    }
+    if (q.length < 2) return;
 
     let cancelled = false;
-    setSearching(true);
-
     const timer = setTimeout(async () => {
       const { data, error } = await supabase
         .from('organism')
@@ -140,20 +134,19 @@ export default function UploadScreen() {
 
       if (cancelled) return; // a newer keystroke superseded this request
       if (error) console.error('species search failed:', error);
-      setSpeciesResults(data ?? []);
-      setSearching(false);
+      setSearchState({ query: q, results: data ?? [] });
     }, 250);
 
     return () => {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [speciesQuery]);
+  }, [q]);
 
   const handleResult = async (result: ImagePicker.ImagePickerResult, source: Source) => {
     if (result.canceled) return;
     const picked = result.assets[0];
-    console.log('exif:', picked.exif);
+    console.log('exif:', picked.exif); // check which keys your device returns
     setAsset(picked);
 
     // prefill from photo metadata; fall back to now / empty coordinates
@@ -167,7 +160,7 @@ export default function UploadScreen() {
     if (!loc && source === 'camera') {
       try {
         const perm = await Location.requestForegroundPermissionsAsync();
-        if (!perm.granted) return; 
+        if (!perm.granted) return; // the user can still type coordinates
         const pos = await Location.getCurrentPositionAsync({
           accuracy: Location.Accuracy.Balanced,
         });
@@ -182,7 +175,7 @@ export default function UploadScreen() {
   const pickImageAsync = async () => {
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ['images'],
-      allowsEditing: false,
+      allowsEditing: false, // editing re-encodes the image and usually discards EXIF
       quality: 0.8,
       exif: true,
       base64: true,
@@ -213,7 +206,7 @@ export default function UploadScreen() {
     setShowAppOptions(false);
     setSpecies(null);
     setSpeciesQuery('');
-    setSpeciesResults([]);
+    setSearchState({ query: '', results: [] });
     setDescription('');
     setTimeText('');
     setLatText('');
@@ -223,6 +216,7 @@ export default function UploadScreen() {
   const onAddSighting = async () => {
     if (!asset || uploading) return;
 
+    // ---- validate before touching the network ----
     if (!species) {
       alert('Please choose a species.');
       return;
@@ -314,7 +308,7 @@ export default function UploadScreen() {
                 autoCapitalize="none"
                 autoCorrect={false}
               />
-              {speciesQuery.trim().length >= 2 && (
+              {canSearch && (
                 <View style={styles.dropdown}>
                   {searching ? (
                     <Text style={[styles.placeholder, styles.dropdownItem]}>Searching…</Text>
@@ -325,10 +319,7 @@ export default function UploadScreen() {
                       <Pressable
                         key={o.scientific_name}
                         style={styles.dropdownItem}
-                        onPress={() => {
-                          setSpecies(o);
-                          setSpeciesResults([]);
-                        }}
+                        onPress={() => setSpecies(o)}
                       >
                         <Text style={styles.inputText}>{organismLabel(o)}</Text>
                       </Pressable>
@@ -344,7 +335,7 @@ export default function UploadScreen() {
             style={[styles.input, styles.captionInput, styles.inputText]}
             value={description}
             onChangeText={setDescription}
-            placeholder="What did you see? Tell everyone about it!"
+            placeholder="What did you see? Tell us about it!"
             placeholderTextColor="#777"
             multiline
             maxLength={280}
@@ -399,11 +390,9 @@ export default function UploadScreen() {
             <ImageViewer imgSource={PlaceholderImage} selectedImage={asset?.uri} />
           </View>
           <View style={styles.footerContainer}>
-            <View style={styles.mainButtonsCol}>
+            <View style={styles.mainButtonsRow}>
               <Button theme="primary" label="Photo Library" onPress={pickImageAsync} />
-              {Platform.OS !== 'web' && (
-                <Button theme="primary" label="Camera" onPress={openCameraAsync} />
-              )}
+              <Button theme="primary" label="Camera" onPress={openCameraAsync} />
             </View>
           </View>
         </>
@@ -431,8 +420,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
   },
-  mainButtonsCol: {
-    flexDirection: 'column',
+  mainButtonsRow: {
+    flexDirection: 'row',
     gap: 12,
   },
   optionsRow: {

@@ -2,6 +2,10 @@
 ImagePicker.launchCameraAsync doesn't work on web, so web users will only have the option 
 upload photos from their filesystems
 */
+/*
+ImagePicker.launchCameraAsync doesn't work on web, so web users only have the option to
+upload photos from their filesystems
+*/
 import * as ImagePicker from 'expo-image-picker';
 import { useEffect, useState } from 'react';
 import { Platform, StyleSheet, View, Pressable, ScrollView, Text, TextInput } from 'react-native';
@@ -19,6 +23,7 @@ const PlaceholderImage = require('@/assets/images/upload_default.png');
 const BUCKET = 'sighting_upload_photos';
 
 type Organism = { scientific_name: string; common_name: string | null };
+type SearchState = { query: string; results: Organism[] };
 
 const organismLabel = (o: Organism) =>
   o.common_name ? `${o.common_name} (${o.scientific_name})` : o.scientific_name;
@@ -26,7 +31,7 @@ const organismLabel = (o: Organism) =>
 type LatLng = { lat: number; lng: number };
 type Exif = Record<string, any>;
 
-/* ---------- EXIF helpers (iOS nests values under "{Exif}"/"{GPS}", Android is flat) ---------- */
+/* ---------- EXIF helpers ---------- */
 
 function parseExifDate(exif?: Exif | null): Date | null {
   const raw =
@@ -107,25 +112,23 @@ export default function UploadScreen() {
   // form state
   const [species, setSpecies] = useState<Organism | null>(null);
   const [speciesQuery, setSpeciesQuery] = useState('');
-  const [speciesResults, setSpeciesResults] = useState<Organism[]>([]);
-  const [searching, setSearching] = useState(false);
+  const [searchState, setSearchState] = useState<SearchState>({ query: '', results: [] });
   const [description, setDescription] = useState('');
   const [timeText, setTimeText] = useState('');
   const [latText, setLatText] = useState('');
   const [lngText, setLngText] = useState('');
 
+  // derived during render, not synced through an effect
+  const q = speciesQuery.replace(/[%,()]/g, ' ').trim(); // strip filter-special characters
+  const canSearch = q.length >= 2;
+  const searching = canSearch && searchState.query !== q;
+  const speciesResults = canSearch && searchState.query === q ? searchState.results : [];
+
+  // debounced species search against the organism table
   useEffect(() => {
-    // characters with special meaning in PostgREST filters or ilike patterns
-    const q = speciesQuery.replace(/[%,()]/g, ' ').trim();
-    if (q.length < 2) {
-      setSpeciesResults([]);
-      setSearching(false);
-      return;
-    }
+    if (q.length < 2) return;
 
     let cancelled = false;
-    setSearching(true);
-
     const timer = setTimeout(async () => {
       const { data, error } = await supabase
         .from('organism')
@@ -136,20 +139,19 @@ export default function UploadScreen() {
 
       if (cancelled) return; // a newer keystroke superseded this request
       if (error) console.error('species search failed:', error);
-      setSpeciesResults(data ?? []);
-      setSearching(false);
+      setSearchState({ query: q, results: data ?? [] });
     }, 250);
 
     return () => {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [speciesQuery]);
+  }, [q]);
 
   const handleResult = (result: ImagePicker.ImagePickerResult) => {
     if (result.canceled) return;
     const picked = result.assets[0];
-    console.log('exif:', picked.exif); // check which keys your device returns
+    console.log('exif:', picked.exif); // check which keys the browser returns
     setAsset(picked);
 
     // prefill from photo metadata; fall back to now / empty coordinates
@@ -176,7 +178,7 @@ export default function UploadScreen() {
     setShowAppOptions(false);
     setSpecies(null);
     setSpeciesQuery('');
-    setSpeciesResults([]);
+    setSearchState({ query: '', results: [] });
     setDescription('');
     setTimeText('');
     setLatText('');
@@ -247,6 +249,7 @@ export default function UploadScreen() {
   return (
     <SafeAreaView style={styles.container}>
       {showAppOptions ? (
+        // POST UPLOAD: sighting details form
         <ScrollView
           style={styles.scroll}
           contentContainerStyle={styles.formContent}
@@ -266,41 +269,38 @@ export default function UploadScreen() {
               <Text style={[styles.inputText, { flex: 1 }]}>{organismLabel(species)}</Text>
               <Text style={styles.placeholder}>Change</Text>
             </Pressable>
+          ) : (
+            <>
+              <TextInput
+                style={[styles.input, styles.inputText]}
+                value={speciesQuery}
+                onChangeText={setSpeciesQuery}
+                placeholder="Search by common or scientific name…"
+                placeholderTextColor="#777"
+                autoCapitalize="none"
+                autoCorrect={false}
+              />
+              {canSearch && (
+                <View style={styles.dropdown}>
+                  {searching ? (
+                    <Text style={[styles.placeholder, styles.dropdownItem]}>Searching…</Text>
+                  ) : speciesResults.length === 0 ? (
+                    <Text style={[styles.placeholder, styles.dropdownItem]}>No matches</Text>
                   ) : (
-                    <>
-                      <TextInput
-                        style={[styles.input, styles.inputText]}
-                        value={speciesQuery}
-                        onChangeText={setSpeciesQuery}
-                        placeholder="Search by common or scientific name…"
-                        placeholderTextColor="#777"
-                        autoCapitalize="none"
-                        autoCorrect={false}
-                      />
-                      {speciesQuery.trim().length >= 2 && (
-                        <View style={styles.dropdown}>
-                          {searching ? (
-                            <Text style={[styles.placeholder, styles.dropdownItem]}>Searching…</Text>
-                          ) : speciesResults.length === 0 ? (
-                            <Text style={[styles.placeholder, styles.dropdownItem]}>No matches</Text>
-                          ) : (
-                            speciesResults.map((o) => (
-                              <Pressable
-                                key={o.scientific_name}
-                                style={styles.dropdownItem}
-                                onPress={() => {
-                                  setSpecies(o);
-                                  setSpeciesResults([]);
-                                }}
-                              >
-                                <Text style={styles.inputText}>{organismLabel(o)}</Text>
-                              </Pressable>
-                            ))
-                          )}
-                        </View>
-                      )}
-                    </>
+                    speciesResults.map((o) => (
+                      <Pressable
+                        key={o.scientific_name}
+                        style={styles.dropdownItem}
+                        onPress={() => setSpecies(o)}
+                      >
+                        <Text style={styles.inputText}>{organismLabel(o)}</Text>
+                      </Pressable>
+                    ))
                   )}
+                </View>
+              )}
+            </>
+          )}
 
           <Text style={styles.label}>Caption</Text>
           <TextInput
@@ -330,7 +330,6 @@ export default function UploadScreen() {
               onChangeText={setLatText}
               placeholder="Latitude"
               placeholderTextColor="#777"
-              keyboardType="numbers-and-punctuation"
             />
             <TextInput
               style={[styles.input, styles.inputText, styles.coordInput]}
@@ -338,7 +337,6 @@ export default function UploadScreen() {
               onChangeText={setLngText}
               placeholder="Longitude"
               placeholderTextColor="#777"
-              keyboardType="numbers-and-punctuation"
             />
           </View>
 
@@ -356,6 +354,7 @@ export default function UploadScreen() {
           </View>
         </ScrollView>
       ) : (
+        // PRE UPLOAD: choose a file
         <>
           <View style={styles.imageContainer}>
             <ImageViewer imgSource={PlaceholderImage} selectedImage={asset?.uri} />
