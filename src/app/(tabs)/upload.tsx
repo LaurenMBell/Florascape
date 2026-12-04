@@ -390,7 +390,7 @@ export default function UploadScreen() {
             <ImageViewer imgSource={PlaceholderImage} selectedImage={asset?.uri} />
           </View>
           <View style={styles.footerContainer}>
-            <View style={styles.mainButtonsRow}>
+            <View style={styles.mainButtonsCol}>
               <Button theme="primary" label="Photo Library" onPress={pickImageAsync} />
               <Button theme="primary" label="Camera" onPress={openCameraAsync} />
             </View>
@@ -420,8 +420,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
   },
-  mainButtonsRow: {
-    flexDirection: 'row',
+  mainButtonsCol: {
+    flexDirection: 'column',
     gap: 12,
   },
   optionsRow: {
