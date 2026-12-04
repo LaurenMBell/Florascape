@@ -3,7 +3,7 @@ ImagePicker.launchCameraAsync doesn't work on web, so web users will only have t
 upload photos from their filesystems
 */
 import * as ImagePicker from 'expo-image-picker';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Platform, StyleSheet, View, Pressable, ScrollView, Text, TextInput } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { supabase } from '@/lib/supabase';
@@ -16,54 +16,80 @@ import CircleButton from '@/components/buttons/circle-button';
 import IconButton from '@/components/buttons/icon-button';
 
 const PlaceholderImage = require('@/assets/images/upload_default.png');
+const BUCKET = 'sighting_upload_photos';
 
-const placeholder_species = [
-  'Sword Fern',
-  'Sequoia',
-  'Japanese Maple',
-  'Douglas Fir',
-  'Bigleaf Maple'
-];
+type Organism = { scientific_name: string; common_name: string | null };
+
+const organismLabel = (o: Organism) =>
+  o.common_name ? `${o.common_name} (${o.scientific_name})` : o.scientific_name;
 
 type LatLng = { lat: number; lng: number };
+type Exif = Record<string, any>;
 
-// EXIF dates look like "2026:11:28 14:03:22"
-function parseExifDate(exif?: Record<string, any> | null): Date | null {
-  const raw = exif?.DateTimeOriginal ?? exif?.DateTime;
+/* ---------- EXIF helpers (iOS nests values under "{Exif}"/"{GPS}", Android is flat) ---------- */
+
+function parseExifDate(exif?: Exif | null): Date | null {
+  const raw =
+    exif?.DateTimeOriginal ??
+    exif?.['{Exif}']?.DateTimeOriginal ??
+    exif?.DateTime ??
+    exif?.['{TIFF}']?.DateTime;
   if (typeof raw !== 'string') return null;
+  // "2026:11:28 14:03:22"
   const m = raw.match(/^(\d{4}):(\d{2}):(\d{2}) (\d{2}):(\d{2}):(\d{2})/);
   if (!m) return null;
   return new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]);
 }
 
-function parseExifLocation(exif?: Record<string, any> | null): LatLng | null {
-  if (!exif || exif.GPSLatitude == null || exif.GPSLongitude == null) return null;
-  let lat = Number(exif.GPSLatitude);
-  let lng = Number(exif.GPSLongitude);
+function parseExifLocation(exif?: Exif | null): LatLng | null {
+  if (!exif) return null;
+  const gps = exif['{GPS}'] ?? {};
+  const latRaw = exif.GPSLatitude ?? gps.Latitude;
+  const lngRaw = exif.GPSLongitude ?? gps.Longitude;
+  if (latRaw == null || lngRaw == null) return null;
+
+  let lat = Number(latRaw);
+  let lng = Number(lngRaw);
   if (!isFinite(lat) || !isFinite(lng)) return null;
-  // some platforms give unsigned values plus a hemisphere ref
-  if (exif.GPSLatitudeRef === 'S') lat = -Math.abs(lat);
-  if (exif.GPSLongitudeRef === 'W') lng = -Math.abs(lng);
+
+  // some platforms give unsigned values plus a hemisphere reference
+  const latRef = exif.GPSLatitudeRef ?? gps.LatitudeRef;
+  const lngRef = exif.GPSLongitudeRef ?? gps.LongitudeRef;
+  if (latRef === 'S') lat = -Math.abs(lat);
+  if (lngRef === 'W') lng = -Math.abs(lng);
   return { lat, lng };
 }
 
-// local-time YYYY-MM-DD (toISOString would shift the date to UTC)
-function toDateInput(d: Date) {
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+/* ---------- form helpers ---------- */
+
+const pad = (n: number) => String(n).padStart(2, '0');
+
+// local time, "YYYY-MM-DD HH:MM"
+function toDateTimeInput(d: Date) {
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
-async function uploadPhoto(asset: ImagePicker.ImagePickerAsset) {
+// accepts "YYYY-MM-DD" (noon assumed) or "YYYY-MM-DD HH:MM"
+function parseDateTimeInput(text: string): Date | null {
+  const m = text.trim().match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}))?$/);
+  if (!m) return null;
+  const [y, mo, d, h, mi] = [+m[1], +m[2], +m[3], +(m[4] ?? 12), +(m[5] ?? 0)];
+  const date = new Date(y, mo - 1, d, h, mi);
+  // reject rollovers such as month 13 or Feb 31
+  if (date.getFullYear() !== y || date.getMonth() !== mo - 1 || date.getDate() !== d) return null;
+  return date;
+}
+
+/* ---------- storage ---------- */
+
+async function uploadPhoto(asset: ImagePicker.ImagePickerAsset, userId: string) {
   if (!asset.base64) throw new Error('Image has no base64 data');
 
-  const { data: { user }, error: userError } = await supabase.auth.getUser();
-  if (userError || !user) throw new Error('Not signed in');
-
   const ext = asset.mimeType?.split('/')[1] ?? 'jpg';
-  const path = `${user.id}/${Date.now()}.${ext}`;
+  const path = `${userId}/${Date.now()}.${ext}`;
 
   const { error } = await supabase.storage
-    .from('sighting_upload_photos')
+    .from(BUCKET)
     .upload(path, decode(asset.base64), {
       contentType: asset.mimeType ?? 'image/jpeg',
     });
@@ -79,27 +105,65 @@ export default function UploadScreen() {
   const [uploading, setUploading] = useState(false);
 
   // form state
-  const [species, setSpecies] = useState<string | null>(null);
-  const [speciesOpen, setSpeciesOpen] = useState(false);
-  const [caption, setCaption] = useState('');
-  const [dateText, setDateText] = useState('');
-  const [location, setLocation] = useState<LatLng | null>(null);
+  const [species, setSpecies] = useState<Organism | null>(null);
+  const [speciesQuery, setSpeciesQuery] = useState('');
+  const [speciesResults, setSpeciesResults] = useState<Organism[]>([]);
+  const [searching, setSearching] = useState(false);
+  const [description, setDescription] = useState('');
+  const [timeText, setTimeText] = useState('');
+  const [latText, setLatText] = useState('');
+  const [lngText, setLngText] = useState('');
+
+  useEffect(() => {
+    // characters with special meaning in PostgREST filters or ilike patterns
+    const q = speciesQuery.replace(/[%,()]/g, ' ').trim();
+    if (q.length < 2) {
+      setSpeciesResults([]);
+      setSearching(false);
+      return;
+    }
+
+    let cancelled = false;
+    setSearching(true);
+
+    const timer = setTimeout(async () => {
+      const { data, error } = await supabase
+        .from('organism')
+        .select('scientific_name, common_name')
+        .or(`common_name.ilike.%${q}%,scientific_name.ilike.%${q}%`)
+        .order('common_name')
+        .limit(20);
+
+      if (cancelled) return; // a newer keystroke superseded this request
+      if (error) console.error('species search failed:', error);
+      setSpeciesResults(data ?? []);
+      setSearching(false);
+    }, 250);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [speciesQuery]);
 
   const handleResult = (result: ImagePicker.ImagePickerResult) => {
     if (result.canceled) return;
     const picked = result.assets[0];
+    console.log('exif:', picked.exif); // check which keys your device returns
     setAsset(picked);
 
-    // prefill from photo metadata; fall back to today / no location
-    setDateText(toDateInput(parseExifDate(picked.exif) ?? new Date()));
-    setLocation(parseExifLocation(picked.exif));
+    // prefill from photo metadata; fall back to now / empty coordinates
+    setTimeText(toDateTimeInput(parseExifDate(picked.exif) ?? new Date()));
+    const loc = parseExifLocation(picked.exif);
+    setLatText(loc ? String(loc.lat) : '');
+    setLngText(loc ? String(loc.lng) : '');
     setShowAppOptions(true);
   };
 
   const pickImageAsync = async () => {
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ['images'],
-      allowsEditing: true,
+      allowsEditing: false, // editing re-encodes the image and usually discards EXIF
       quality: 0.8,
       exif: true,
       base64: true,
@@ -111,36 +175,69 @@ export default function UploadScreen() {
     setAsset(null);
     setShowAppOptions(false);
     setSpecies(null);
-    setSpeciesOpen(false);
-    setCaption('');
-    setDateText('');
-    setLocation(null);
+    setSpeciesQuery('');
+    setSpeciesResults([]);
+    setDescription('');
+    setTimeText('');
+    setLatText('');
+    setLngText('');
   };
 
   const onAddSighting = async () => {
     if (!asset || uploading) return;
+
+    // ---- validate before touching the network ----
     if (!species) {
       alert('Please choose a species.');
       return;
     }
 
+    const sightingTime = parseDateTimeInput(timeText);
+    if (!sightingTime) {
+      alert('Time must look like YYYY-MM-DD HH:MM.');
+      return;
+    }
+
+    let coords: LatLng | null = null;
+    const latStr = latText.trim();
+    const lngStr = lngText.trim();
+    if (latStr || lngStr) {
+      const lat = Number(latStr);
+      const lng = Number(lngStr);
+      if (!latStr || !lngStr || !isFinite(lat) || !isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
+        alert('Enter both latitude (-90 to 90) and longitude (-180 to 180), or leave both empty.');
+        return;
+      }
+      coords = { lat, lng };
+    }
+
     setUploading(true);
+    let path: string | null = null;
     try {
-      const photoPath = await uploadPhoto(asset);
+      const { data: { user }, error: userError } = await supabase.auth.getUser();
+      if (userError || !user) throw new Error('Not signed in');
 
-      // NOT PUSHED TO DB YET
-      console.log('sighting draft:', {
-        photoPath,
-        species,
-        caption: caption.trim(),
-        date: dateText,
-        location,
+      // 1. photo -> storage
+      path = await uploadPhoto(asset, user.id);
+
+      // 2. row -> sighting (id, created_at, likes come from column defaults)
+      const { error: insertError } = await supabase.from('sighting').insert({
+        user_id: user.id,
+        image_path: path,
+        scientific_name: species.scientific_name,
+        description: description.trim() || null,
+        sighting_time: sightingTime.toISOString(),
+        // PostGIS WKT: longitude first, then latitude
+        coordinates: coords ? `SRID=4326;POINT(${coords.lng} ${coords.lat})` : null,
       });
+      if (insertError) throw insertError;
 
-      alert('Successful sighting upload!');
+      alert('Sighting saved!');
       onReset();
     } catch (e: any) {
       console.error(e);
+      // roll back the upload so a failed insert doesn't leave an orphaned file
+      if (path) await supabase.storage.from(BUCKET).remove([path]);
       alert(`Upload failed: ${e.message}`);
     } finally {
       setUploading(false);
@@ -158,58 +255,92 @@ export default function UploadScreen() {
           <ImageViewer imgSource={PlaceholderImage} selectedImage={asset?.uri} />
 
           <Text style={styles.label}>Species</Text>
-          <Pressable style={styles.input} onPress={() => setSpeciesOpen((o) => !o)}>
-            <Text style={species ? styles.inputText : styles.placeholder}>
-              {species ?? 'Select a species…'}
-            </Text>
-          </Pressable>
-          {speciesOpen && (
-            <View style={styles.dropdown}>
-              {placeholder_species.map((s) => (
-                <Pressable
-                  key={s}
-                  style={styles.dropdownItem}
-                  onPress={() => {
-                    setSpecies(s);
-                    setSpeciesOpen(false);
-                  }}
-                >
-                  <Text style={styles.inputText}>{s}</Text>
-                </Pressable>
-              ))}
-            </View>
-          )}
+          {species ? (
+            <Pressable
+              style={[styles.input, styles.selectedRow]}
+              onPress={() => {
+                setSpecies(null);
+                setSpeciesQuery('');
+              }}
+            >
+              <Text style={[styles.inputText, { flex: 1 }]}>{organismLabel(species)}</Text>
+              <Text style={styles.placeholder}>Change</Text>
+            </Pressable>
+                  ) : (
+                    <>
+                      <TextInput
+                        style={[styles.input, styles.inputText]}
+                        value={speciesQuery}
+                        onChangeText={setSpeciesQuery}
+                        placeholder="Search by common or scientific name…"
+                        placeholderTextColor="#777"
+                        autoCapitalize="none"
+                        autoCorrect={false}
+                      />
+                      {speciesQuery.trim().length >= 2 && (
+                        <View style={styles.dropdown}>
+                          {searching ? (
+                            <Text style={[styles.placeholder, styles.dropdownItem]}>Searching…</Text>
+                          ) : speciesResults.length === 0 ? (
+                            <Text style={[styles.placeholder, styles.dropdownItem]}>No matches</Text>
+                          ) : (
+                            speciesResults.map((o) => (
+                              <Pressable
+                                key={o.scientific_name}
+                                style={styles.dropdownItem}
+                                onPress={() => {
+                                  setSpecies(o);
+                                  setSpeciesResults([]);
+                                }}
+                              >
+                                <Text style={styles.inputText}>{organismLabel(o)}</Text>
+                              </Pressable>
+                            ))
+                          )}
+                        </View>
+                      )}
+                    </>
+                  )}
 
           <Text style={styles.label}>Caption</Text>
           <TextInput
             style={[styles.input, styles.captionInput, styles.inputText]}
-            value={caption}
-            onChangeText={setCaption}
+            value={description}
+            onChangeText={setDescription}
             placeholder="What did you see? Tell us about it!"
             placeholderTextColor="#777"
             multiline
             maxLength={280}
           />
 
-          <Text style={styles.label}>Date</Text>
+          <Text style={styles.label}>Date and time</Text>
           <TextInput
             style={[styles.input, styles.inputText]}
-            value={dateText}
-            onChangeText={setDateText}
-            placeholder="YYYY-MM-DD"
+            value={timeText}
+            onChangeText={setTimeText}
+            placeholder="YYYY-MM-DD HH:MM"
             placeholderTextColor="#777"
           />
 
           <Text style={styles.label}>Location</Text>
-          <Text style={styles.locationText}>
-            {location
-              ? `${location.lat.toFixed(5)}, ${location.lng.toFixed(5)}`
-              : <TextInput 
-                  style={[styles.input, styles.inputText]}
-                  placeholder= "Add coordinates"
-                />}
-              
-          </Text>
+          <View style={styles.coordRow}>
+            <TextInput
+              style={[styles.input, styles.inputText, styles.coordInput]}
+              value={latText}
+              onChangeText={setLatText}
+              placeholder="Latitude"
+              placeholderTextColor="#777"
+              keyboardType="numbers-and-punctuation"
+            />
+            <TextInput
+              style={[styles.input, styles.inputText, styles.coordInput]}
+              value={lngText}
+              onChangeText={setLngText}
+              placeholder="Longitude"
+              placeholderTextColor="#777"
+              keyboardType="numbers-and-punctuation"
+            />
+          </View>
 
           <View style={styles.optionsRow}>
             <IconButton
@@ -282,5 +413,7 @@ const styles = StyleSheet.create({
   captionInput: { minHeight: 70, textAlignVertical: 'top' },
   dropdown: { backgroundColor: '#fff', borderRadius: 10, overflow: 'hidden' },
   dropdownItem: { paddingHorizontal: 12, paddingVertical: 12 },
-  locationText: { color: '#fff', fontSize: 16 },
+  coordRow: { flexDirection: 'row', gap: 8 },
+  coordInput: { flex: 1 },
+  selectedRow: { flexDirection: 'row', alignItems: 'center' },
 });
