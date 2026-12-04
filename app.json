@@ -50,15 +50,14 @@
           "savePhotosPermission": "Allow $(PRODUCT_NAME) to save photos and videos."
         }
       ],
-      "@maplibre/maplibre-react-native",
-      "@rnmapbox/maps",
       "expo-sqlite",
       [
         "expo-secure-store",
         {
           "configureAndroidBackup": true
         }
-      ]
+      ],
+      ["@maplibre/maplibre-react-native"]
     ],
     "experiments": {
       "typedRoutes": true,
