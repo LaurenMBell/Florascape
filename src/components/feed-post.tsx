@@ -46,7 +46,7 @@ export function FeedPost({ postId }: { postId: string }) {
   }, [postId]);
 
   if (error) {
-    return <Text style={{ color: colors.text }}>Couldn't load post: {error}</Text>;
+    return <Text style={{ color: colors.text }}>Could not load post: {error}</Text>;
   }
   if (!post) return null;
 
