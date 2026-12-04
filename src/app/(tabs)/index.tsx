@@ -104,7 +104,6 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
     height: 380,
     transform: [{scale: 0.5}],
-    backgroundColor: '#FF0000'
   },
   pinText: { color: "#ffffff", fontWeight: "600" },
   imageContainer: {
