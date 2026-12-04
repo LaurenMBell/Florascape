@@ -46,7 +46,8 @@ export default function AuthProvider({ children }: PropsWithChildren) {
       setIsLoading(true)
 
       if (claims) {
-        const { data } = await supabase.from('profiles').select('*').eq('id', claims.sub).single()
+          const { data, error } = await supabase.from('profiles').select('*').eq('id', claims.sub).single()
+          if (error) console.error('Error fetching profile:', error.message)
 
         setProfile(data)
       } else {
