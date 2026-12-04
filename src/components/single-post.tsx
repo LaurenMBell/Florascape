@@ -30,12 +30,7 @@ export default function SinglePost({
     <View style={styles.card}>
       {/* Header: avatar, username + date, likes */}
       <View style={styles.header}>
-        {avatarUri ? (
-          <Avatar uri={avatarUri} />
-        ) : (
-          <Ionicons name="person-circle-outline" size={52} color="#1f2a1f" />
-        )}
-
+         <Avatar uri={avatarUri} size={44} />
         <View style={styles.headerText}>
           <Text style={styles.username} numberOfLines={1}>
             @{displayName}
