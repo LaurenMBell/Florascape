@@ -344,7 +344,7 @@ export default function UploadScreen() {
             style={[styles.input, styles.captionInput, styles.inputText]}
             value={description}
             onChangeText={setDescription}
-            placeholder="What did you see? Tell us about it!"
+            placeholder="What did you see? Tell everyone about it!"
             placeholderTextColor="#777"
             multiline
             maxLength={280}
@@ -399,7 +399,7 @@ export default function UploadScreen() {
             <ImageViewer imgSource={PlaceholderImage} selectedImage={asset?.uri} />
           </View>
           <View style={styles.footerContainer}>
-            <View style={styles.mainButtonsRow}>
+            <View style={styles.mainButtonsCol}>
               <Button theme="primary" label="Photo Library" onPress={pickImageAsync} />
               {Platform.OS !== 'web' && (
                 <Button theme="primary" label="Camera" onPress={openCameraAsync} />
@@ -428,15 +428,18 @@ const styles = StyleSheet.create({
   },
   footerContainer: {
     flex: 1 / 3,
+    flexDirection: 'row',
     alignItems: 'center',
   },
-  mainButtonsRow: {
-    flexDirection: 'row',
+  mainButtonsCol: {
+    flexDirection: 'column',
     gap: 12,
   },
   optionsRow: {
     alignItems: 'center',
+    justifyContent: 'center',
     flexDirection: 'row',
+    marginTop: 20,
   },
   formContent: {
     alignItems: 'stretch',
