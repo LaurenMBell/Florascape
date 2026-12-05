@@ -13,6 +13,9 @@ interface Post {
   likes: number;
   scientific_name: string;
   user_id: string;
+  username: string;
+  caption: string | null;
+  common_name: string | null;
 }
 
 export function FeedPost({ postId }: { postId: string }) {
@@ -52,10 +55,12 @@ export function FeedPost({ postId }: { postId: string }) {
 
   return (
     <SinglePost
-      displayName={post.user_id}
+      displayName={post.username}
       imageUri={imageUri ?? undefined}
       likes={post.likes}
       sightedDate={new Date(post.created_at).toLocaleDateString()}
+      caption={post.caption ?? undefined}
+      plantIdentification={post.common_name ?? post.scientific_name ?? ''}
     />
   );
 }
