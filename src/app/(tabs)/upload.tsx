@@ -6,6 +6,7 @@ import { Platform, StyleSheet, View, Pressable, ScrollView, Text, TextInput } fr
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { supabase } from '@/lib/supabase';
 import { decode } from 'base64-arraybuffer';
+import thumbhashFromAsset from '@/lib/image-utils'
 
 import Button from '@/components/buttons/button';
 import ImageViewer from '@/components/image-viewer';
@@ -14,7 +15,6 @@ import CircleButton from '@/components/buttons/circle-button';
 import IconButton from '@/components/buttons/icon-button';
 
 const PlaceholderImage = require('@/assets/images/upload_default.png');
-const BUCKET = 'sighting_upload_photos';
 
 type Organism = { scientific_name: string; common_name: string | null };
 type SearchState = { query: string; results: Organism[] };
@@ -89,7 +89,7 @@ async function uploadPhoto(asset: ImagePicker.ImagePickerAsset, userId: string) 
   const path = `${userId}/${Date.now()}.${ext}`;
 
   const { error } = await supabase.storage
-    .from(BUCKET)
+    .from('sighting_upload_photos')
     .upload(path, decode(asset.base64), {
       contentType: asset.mimeType ?? 'image/jpeg',
     });
@@ -267,7 +267,7 @@ export default function UploadScreen() {
     } catch (e: any) {
       console.error(e);
       // roll back the upload so a failed insert doesn't leave an orphaned file
-      if (path) await supabase.storage.from(BUCKET).remove([path]);
+      if (path) await supabase.storage.from('sighting_upload_photos').remove([path]);
       alert(`Upload failed: ${e.message}`);
     } finally {
       setUploading(false);
@@ -460,4 +460,6 @@ tutorials and docs used:
 - https://docs.expo.dev/versions/latest/sdk/imagepicker/
 - https://supabase.com/blog/react-native-storage
 - https://github.com/saimon24/react-native-resumable-upload-supabase
+- https://dev.to/angojay/from-heavy-to-lightweight-compressing-images-in-expo-for-better-performance-50fa
+
 */

@@ -1,8 +1,4 @@
 /*
-ImagePicker.launchCameraAsync doesn't work on web, so web users will only have the option 
-upload photos from their filesystems
-*/
-/*
 ImagePicker.launchCameraAsync doesn't work on web, so web users only have the option to
 upload photos from their filesystems
 */
