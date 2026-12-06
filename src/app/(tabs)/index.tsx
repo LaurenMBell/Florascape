@@ -31,7 +31,7 @@ export default function MapScreen() {
 
   useEffect(() => {
     async function getPosts() {
-      if(!profile?.id || posts !== []){
+      if(!profile?.id){
         return;
       }
       const { data, error } = await supabase
@@ -46,7 +46,7 @@ export default function MapScreen() {
       setPosts(data);
     }
     getPosts();
-    console.log(posts)
+//     console.log(posts)
 
   }, [profile]);
 
@@ -68,7 +68,7 @@ export default function MapScreen() {
   const handleRegionChanging = async () => {
     const currentZoom = await mapRef.current?.getZoom();
     if (currentZoom !== undefined && zoom !== currentZoom) {
-      console.log(currentZoom)
+//       console.log(currentZoom)
       setZoom(currentZoom);
     }
   };
@@ -83,9 +83,13 @@ export default function MapScreen() {
         onRegionIsChanging={handleRegionChanging}
         onPress={(event) => {handleMapPress(event)}}
       >
-      <Camera center={map_center} zoom={14} />
+      <Camera center={map_center} zoom={14} maxZoom={18.9}/>
+      {/* Setting this to 19 means posts can't be clicked on at max zoom. Why? Who knows. */}
         {orderedPosts.map((post) => {
-          if(zoom<12) {return;}
+          if(zoom<12) {
+            setSelectedPost(null);
+            return;
+          }
           const isSelected = selectedPost === post?.id;
           return(
             <Marker
@@ -96,9 +100,9 @@ export default function MapScreen() {
                   setSelectedPost(post?.id);
               }}
               anchor='top-left'
-              offset={selectedPost === post?.id ? [-135, -110]: [-12.5, -12.5]}
+              offset={selectedPost === post?.id ? [-135, -120]: [-12.5, -12.5]}
             >
-              {/* -135, -110 needs to be nitpicked, not sure if it's exactly centered */}
+              {/* -135, -120 needs to be nitpicked, not sure if it's exactly centered */}
               {/* Comment out here because it won't let me put it in there :( */}
               <Image
                 source={tree_icon}
