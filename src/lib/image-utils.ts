@@ -31,7 +31,7 @@ export default async function thumbhashFromAsset(asset: ImagePickerAsset): Promi
     console.warn('PNG channel count not 3 or 4, channel #:', channels);
     return null;
   }
-
+  
   return fromByteArray(rgbaToThumbHash(width, height, rgba));
 }
 
