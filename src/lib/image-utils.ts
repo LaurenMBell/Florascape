@@ -4,7 +4,7 @@ import { decode as decodePng } from 'fast-png';
 import { toByteArray, fromByteArray } from 'base64-js';
 import { rgbaToThumbHash } from 'thumbhash';
 
-export default async function thumbhashFromAsset(asset: ImagePickerAsset): Promise<string | null> {
+export async function thumbhashFromAsset(asset: ImagePickerAsset): Promise<string | null> {
   // shrink so the longer side is 100 px
   const resize = asset.width >= asset.height ? { width: 100 } : { height: 100 };
 

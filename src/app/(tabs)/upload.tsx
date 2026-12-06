@@ -6,7 +6,7 @@ import { Platform, StyleSheet, View, Pressable, ScrollView, Text, TextInput } fr
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { supabase } from '@/lib/supabase';
 import { decode } from 'base64-arraybuffer';
-import thumbhashFromAsset from '@/lib/image-utils'
+import { thumbhashFromAsset } from '@/lib/image-utils'
 
 import Button from '@/components/buttons/button';
 import ImageViewer from '@/components/image-viewer';

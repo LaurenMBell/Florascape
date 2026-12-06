@@ -13,6 +13,7 @@ type Props = {
   sightedDate: string;
   caption?: string;
   plantIdentification: string;
+  thumbhash?: string | null //older posts don't have one yet
 };
 
 export default function SinglePost({
@@ -23,6 +24,7 @@ export default function SinglePost({
   sightedDate,
   caption,
   plantIdentification,
+  thumbhash
 }: Props) {
   const [liked, setLiked] = useState(false);
   const likeCount = likes + (liked ? 1 : 0);
@@ -51,11 +53,19 @@ export default function SinglePost({
       </View>
 
       {/* Photo */}
-            {imageUri ? (
-              <Image source={{ uri: imageUri, cacheKey: getCacheKey(imageUri) }} style={styles.image} cachePolicy="memory-disk" />
-            ) : (
-              <View style={[styles.image, styles.imagePlaceholder]} />
-            )}
+      {imageUri || thumbhash ? (
+        <Image
+          source={imageUri ? { uri: imageUri, cacheKey: getCacheKey(imageUri) } : null}
+          placeholder={thumbhash ? { thumbhash } : undefined}
+          placeholderContentFit="cover"
+          contentFit="cover"
+          transition={200}
+          cachePolicy="memory-disk"
+          style={styles.image}
+        />
+      ) : (
+        <View style={[styles.image, styles.imagePlaceholder]} />
+      )}
 
       {plantIdentification ? <Text style={styles.caption}>{plantIdentification}</Text> : null}
       {caption ? <Text style={styles.caption}>{caption}</Text> : null}

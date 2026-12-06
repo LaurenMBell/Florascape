@@ -16,6 +16,7 @@ interface Post {
   username: string;
   caption: string | null;
   common_name: string | null;
+  thumbhash: string | null
 }
 
 export function FeedPost({ postId }: { postId: string }) {
@@ -61,6 +62,7 @@ export function FeedPost({ postId }: { postId: string }) {
       sightedDate={new Date(post.created_at).toLocaleDateString()}
       caption={post.caption ?? undefined}
       plantIdentification={post.common_name ?? post.scientific_name ?? ''}
+      thumbhash={post.thumbhash}
     />
   );
 }
