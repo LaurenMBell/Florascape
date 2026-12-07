@@ -11,6 +11,7 @@ type Props = {
   level: number;
   xp: number;
   xpGoal: number;
+  favoritePlant?: string;
 };
 
 export function ProfileHeader(props: Props) {
@@ -24,6 +25,11 @@ export function ProfileHeader(props: Props) {
         <Text style={typography.body}>
           Friends: <Text style={styles.statValue}>{props.friendCount}</Text>
         </Text>
+        {props.favoritePlant ? (
+          <Text style={typography.body}>
+            Favorite: <Text style={styles.statValue}>{props.favoritePlant}</Text>
+          </Text>
+        ) : null}
       </View>
 
       <View style={styles.identity}>

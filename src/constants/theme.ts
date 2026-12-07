@@ -19,6 +19,10 @@ export const colors = {
   text: '#1f3a24',
   textMuted: '#757575',
   icon: '#1e1e1e',
+
+  primarySoft: 'rgba(46, 107, 58, 0.12)', // pill background
+  primaryDark: '#1f3d25',          // species text
+  cardBackground: 'rgba(255, 255, 255, 0.55)',
 } as const;
 
 export const gradient = [colors.gradientTop, colors.gradientBottom] as const;
@@ -29,7 +33,10 @@ export const radius = { sm: 8, md: 16, lg: 24, pill: 999 } as const;
 export const typography = {
   heading: { fontSize: 15, fontWeight: '800', letterSpacing: 1, textTransform: 'uppercase', color: colors.text },
   username: { fontSize: 16, fontWeight: '700', color: colors.text },
-  body: { fontSize: 14, color: colors.text },
-  caption: { fontSize: 12, fontStyle: 'italic', color: colors.textMuted },
+description: { fontSize: 17, fontWeight: '700', color: colors.text },
+caption: { fontSize: 13, color: colors.textMuted },
   label: { fontSize: 11, fontWeight: '700', color: colors.text },
+  species: { fontSize: 16, fontWeight: '600', color: colors.primaryDark },
+  scientificName: { fontSize: 16, fontStyle: 'italic', color: colors.textMuted },
+  body: { fontSize: 15, lineHeight: 21, color: colors.text },
 } satisfies Record<string, TextStyle>;
