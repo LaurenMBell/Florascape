@@ -29,7 +29,7 @@ export default function SinglePost({
   sightedDate,
   description,
   plantIdentification,
-  thumbhash
+  thumbhash,
   scientificName,
 }: Props) {
   const getCacheKey = (url: string) => url.split('?')[0];
