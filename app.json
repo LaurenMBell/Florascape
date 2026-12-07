@@ -51,7 +51,6 @@
         }
       ],
       "@maplibre/maplibre-react-native",
-      "@rnmapbox/maps",
       "expo-sqlite",
       [
         "expo-secure-store",

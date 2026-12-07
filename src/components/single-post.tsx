@@ -52,7 +52,7 @@ export default function SinglePost({
 
       {/* Photo */}
             {imageUri ? (
-              <Image source={{ uri: imageUri, cacheKey: getCacheKey(imageUri) }} style={styles.image} cachePolicy="memory-disk" />
+               <Image source={{ uri: imageUri, cacheKey: getCacheKey(imageUri) }} style={styles.image} cachePolicy="memory-disk" />
             ) : (
               <View style={[styles.image, styles.imagePlaceholder]} />
             )}
