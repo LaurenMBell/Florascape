@@ -11,6 +11,7 @@ type Props = {
   sightedDate: string;
   description?: string;
   plantIdentification: string;
+  thumbhash?: string | null //older posts don't have one yet
   scientificName?: string;
   likes: number;
   liked: boolean;
@@ -28,6 +29,7 @@ export default function SinglePost({
   sightedDate,
   description,
   plantIdentification,
+  thumbhash,
   scientificName,
 }: Props) {
   const getCacheKey = (url: string) => url.split('?')[0];
@@ -55,11 +57,19 @@ export default function SinglePost({
       </View>
 
       {/* Photo */}
-            {imageUri ? (
-               <Image source={{ uri: imageUri, cacheKey: getCacheKey(imageUri) }} style={styles.image} cachePolicy="memory-disk" />
-            ) : (
-              <View style={[styles.image, styles.imagePlaceholder]} />
-            )}
+      {imageUri || thumbhash ? (
+        <Image
+          source={imageUri ? { uri: imageUri, cacheKey: getCacheKey(imageUri) } : null}
+          placeholder={thumbhash ? { thumbhash } : undefined}
+          placeholderContentFit="cover"
+          contentFit="cover"
+          transition={200}
+          cachePolicy="memory-disk"
+          style={styles.image}
+        />
+      ) : (
+        <View style={[styles.image, styles.imagePlaceholder]} />
+      )}
 
       <View style={styles.body}>
         {plantIdentification ? (

@@ -1,8 +1,4 @@
 /*
-ImagePicker.launchCameraAsync doesn't work on web, so web users will only have the option 
-upload photos from their filesystems
-*/
-/*
 ImagePicker.launchCameraAsync doesn't work on web, so web users only have the option to
 upload photos from their filesystems
 */
@@ -12,6 +8,8 @@ import { Platform, StyleSheet, View, Pressable, ScrollView, Text, TextInput } fr
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { supabase } from '@/lib/supabase';
 import { decode } from 'base64-arraybuffer';
+import { thumbhashFromAsset } from '@/lib/image-utils'
+
 
 import Button from '@/components/buttons/button';
 import ImageViewer from '@/components/image-viewer';
@@ -20,7 +18,6 @@ import CircleButton from '@/components/buttons/circle-button';
 import IconButton from '@/components/buttons/icon-button';
 
 const PlaceholderImage = require('@/assets/images/upload_default.png');
-const BUCKET = 'sighting_upload_photos';
 
 type Organism = { scientific_name: string; common_name: string | null };
 type SearchState = { query: string; results: Organism[] };
@@ -94,7 +91,7 @@ async function uploadPhoto(asset: ImagePicker.ImagePickerAsset, userId: string) 
   const path = `${userId}/${Date.now()}.${ext}`;
 
   const { error } = await supabase.storage
-    .from(BUCKET)
+    .from('sighting_upload_photos')
     .upload(path, decode(asset.base64), {
       contentType: asset.mimeType ?? 'image/jpeg',
     });
@@ -185,66 +182,77 @@ export default function UploadScreen() {
     setLngText('');
   };
 
-  const onAddSighting = async () => {
-    if (!asset || uploading) return;
-
-    // ---- validate before touching the network ----
-    if (!species) {
-      alert('Please choose a species.');
-      return;
-    }
-
-    const sightingTime = parseDateTimeInput(timeText);
-    if (!sightingTime) {
-      alert('Time must look like YYYY-MM-DD HH:MM.');
-      return;
-    }
-
-    let coords: LatLng | null = null;
-    const latStr = latText.trim();
-    const lngStr = lngText.trim();
-    if (latStr || lngStr) {
-      const lat = Number(latStr);
-      const lng = Number(lngStr);
-      if (!latStr || !lngStr || !isFinite(lat) || !isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
-        alert('Enter both latitude (-90 to 90) and longitude (-180 to 180), or leave both empty.');
-        return;
-      }
-      coords = { lat, lng };
-    }
-
-    setUploading(true);
-    let path: string | null = null;
-    try {
-      const { data: { user }, error: userError } = await supabase.auth.getUser();
-      if (userError || !user) throw new Error('Not signed in');
-
-      // 1. photo -> storage
-      path = await uploadPhoto(asset, user.id);
-
-      // 2. row -> sighting (id, created_at, likes come from column defaults)
-      const { error: insertError } = await supabase.from('sighting').insert({
-        user_id: user.id,
-        image_path: path,
-        scientific_name: species.scientific_name,
-        description: description.trim() || null,
-        sighting_time: sightingTime.toISOString(),
-        // PostGIS WKT: longitude first, then latitude
-        coordinates: coords ? `SRID=4326;POINT(${coords.lng} ${coords.lat})` : null,
-      });
-      if (insertError) throw insertError;
-
-      alert('Sighting saved!');
-      onReset();
-    } catch (e: any) {
-      console.error(e);
-      // roll back the upload so a failed insert doesn't leave an orphaned file
-      if (path) await supabase.storage.from(BUCKET).remove([path]);
-      alert(`Upload failed: ${e.message}`);
-    } finally {
-      setUploading(false);
-    }
-  };
+   const onAddSighting = async () => {
+       if (!asset || uploading) return;
+   
+       // user input validation
+       if (!species) {
+         alert('Please choose a species.');
+         return;
+       }
+   
+       const sightingTime = parseDateTimeInput(timeText);
+       if (!sightingTime) {
+         alert('Time must look like YYYY-MM-DD HH:MM.');
+         return;
+       }
+   
+       let coords: LatLng | null = null;
+       const latStr = latText.trim();
+       const lngStr = lngText.trim();
+       if (latStr || lngStr) {
+         const lat = Number(latStr);
+         const lng = Number(lngStr);
+         if (!latStr || !lngStr || !isFinite(lat) || !isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
+           alert('Enter both latitude (-90 to 90) and longitude (-180 to 180), or leave both empty.');
+           return;
+         }
+         coords = { lat, lng };
+       }
+   
+       setUploading(true);
+       let path: string | null = null;
+       try {
+         const { data: { user }, error: userError } = await supabase.auth.getUser();
+         if (userError || !user) throw new Error('Not signed in');
+   
+         // 1. photo -> storage
+         const [uploadedPath, thash] = await Promise.all([
+           uploadPhoto(asset, user.id),
+           thumbhashFromAsset(asset).catch((e) => {
+             console.warn('thumbhash failed:', e);
+             return null;
+           }),
+         ]);
+         path = uploadedPath;
+         console.log('thumbhash:', thash);
+   
+         // 2. row -> sighting (id, created_at, likes come from column defaults)
+         const { error: insertError } = await supabase.from('sighting').insert({
+           user_id: user.id,
+           image_path: path,
+           scientific_name: species.scientific_name,
+           description: description.trim() || null,
+           sighting_time: sightingTime.toISOString(),
+           // PostGIS WKT: longitude first, then latitude
+           coordinates: coords ? `SRID=4326;POINT(${coords.lng} ${coords.lat})` : null,
+           thumbhash: thash
+         });
+         if (insertError) throw insertError;
+   
+         console.log("Thumbhash for sighting ", path, " = ", thash)
+         alert('Sighting saved!');
+         onReset();
+       } catch (e: any) {
+         console.error(e);
+         // roll back the upload so a failed insert doesn't leave an orphaned file
+         if (path) await supabase.storage.from('sighting_upload_photos').remove([path]);
+         alert(`Upload failed: ${e.message}`);
+       } finally {
+         setUploading(false);
+       }
+     };
+   
 
   return (
     <SafeAreaView style={styles.container}>
