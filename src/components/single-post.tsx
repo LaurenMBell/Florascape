@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image } from 'expo-image';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Avatar } from '@/components/avatar';
 import { colors, radius, spacing, typography } from '@/constants/theme';
@@ -30,6 +30,7 @@ export default function SinglePost({
   plantIdentification,
   scientificName,
 }: Props) {
+  const getCacheKey = (url: string) => url.split('?')[0];
 
   return (
     <View style={styles.card}>
@@ -55,7 +56,7 @@ export default function SinglePost({
 
       {/* Photo */}
             {imageUri ? (
-              <Image source={{ uri: imageUri }} style={styles.image} />
+               <Image source={{ uri: imageUri, cacheKey: getCacheKey(imageUri) }} style={styles.image} cachePolicy="memory-disk" />
             ) : (
               <View style={[styles.image, styles.imagePlaceholder]} />
             )}

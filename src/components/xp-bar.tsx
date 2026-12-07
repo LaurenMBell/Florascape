@@ -17,7 +17,7 @@ export function XpBar({ xp, xpGoal, level }: Props) {
           <View style={[styles.fill, { width: `${progress * 100}%` }]} />
         </View>
         <Text style={styles.count}>
-          {xp.toLocaleString()} / {xpGoal.toLocaleString()}
+          {xp?.toLocaleString()} / {xpGoal?.toLocaleString()}
         </Text>
       </View>
       <View style={styles.level}>

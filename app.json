@@ -51,14 +51,15 @@
         }
       ],
       "@maplibre/maplibre-react-native",
-      "@rnmapbox/maps",
       "expo-sqlite",
       [
         "expo-secure-store",
         {
           "configureAndroidBackup": true
         }
-      ]
+      ],
+      "expo-status-bar",
+      "expo-web-browser"
     ],
     "experiments": {
       "typedRoutes": true,
