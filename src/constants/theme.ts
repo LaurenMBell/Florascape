@@ -33,7 +33,8 @@ export const radius = { sm: 8, md: 16, lg: 24, pill: 999 } as const;
 export const typography = {
   heading: { fontSize: 15, fontWeight: '800', letterSpacing: 1, textTransform: 'uppercase', color: colors.text },
   username: { fontSize: 16, fontWeight: '700', color: colors.text },
-  description: { fontSize: 17, fontStyle: 'bold', fontWeight: '700', color: colors.text},
+description: { fontSize: 17, fontWeight: '700', color: colors.text },
+caption: { fontSize: 13, color: colors.textMuted },
   label: { fontSize: 11, fontWeight: '700', color: colors.text },
   species: { fontSize: 16, fontWeight: '600', color: colors.primaryDark },
   scientificName: { fontSize: 16, fontStyle: 'italic', color: colors.textMuted },
