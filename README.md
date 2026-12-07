@@ -26,7 +26,7 @@ User locations are never shown publicly.
 
 - [React Native](https://reactnative.dev/) with [Expo](https://expo.dev/) for iOS, Android, and web
 - Species identification through the [iNaturalist](https://www.inaturalist.org/) API or datasets
-- Backend: [Supabase] (https://supabase.com/?utm_source=google&utm_medium=cpc&utm_campaign=23317752603&device=c&gad_source=1&gad_campaignid=23317752603&gbraid=0AAAAA_fjjDmycohlt6E6UcILpn-nZHNYX&gclid=Cj0KCQiArNTYBhCTARIsAFDons_OVmexwPlpcTXwp3QaE4RwLKUazxKdSFkVhZY2o1311J30bCuZeZEaAlEhEALw_wcB)
+- Backend: [Supabase](https://supabase.com/?utm_source=google&utm_medium=cpc&utm_campaign=23317752603&device=c&gad_source=1&gad_campaignid=23317752603&gbraid=0AAAAA_fjjDmycohlt6E6UcILpn-nZHNYX&gclid=Cj0KCQiArNTYBhCTARIsAFDons_OVmexwPlpcTXwp3QaE4RwLKUazxKdSFkVhZY2o1311J30bCuZeZEaAlEhEALw_wcB)
 - Maps: hybrid approach with MapLibre for mobile 
 
 <!-- TODO: update the backend and map lines once those decisions are made -->
