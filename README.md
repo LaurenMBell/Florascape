@@ -1,7 +1,4 @@
-
-# CS46x Project 026
-
-<!-- TODO: rename once the team picks an app name -->
+# CS46x Project 026: Florascape
 
 A mobile app similar to Pokémon Go, with a gamified approach to citizen science. Users take photos of plants and animals, and the app identifies the species (or users pick it themselves). Sightings go into the user's collection, show up on a map, and earn badges and levels. Users can also keep a scrapbook of favorite finds, add friends, and join community challenges.
 
@@ -11,12 +8,11 @@ Existing species identification apps like iNaturalist are built for scientific a
 
 ## Project status
 
-Early development (fall term, Sprint 2). The repository currently holds the Expo starter scaffold with basic navigation and a lint check in CI. The features below are planned, not built yet. See [`docs/requirements.md`](docs/requirements.md) for the full requirements and what is still undecided.
+MVP-status with a functional map showing user sightings, feed, sighting upload, and basic profile customization.
 
 ## Planned features
 
-- Identify a species from a photo taken in the app or uploaded from the camera roll, or pick the species manually
-- Scroll a feed of sightings from friends or everyone nearby
+- Identify a species from a photo taken in the app or uploaded from the camera roll- Scroll a feed of sightings from friends or everyone nearby
 - Add friends, like and comment on their sightings
 - Map of nearby sightings, with icons by taxonomic family and filters
 - Badges, achievements, and levels for sightings, with rarity based on existing species datasets
@@ -30,8 +26,8 @@ User locations are never shown publicly.
 
 - [React Native](https://reactnative.dev/) with [Expo](https://expo.dev/) for iOS, Android, and web
 - Species identification through the [iNaturalist](https://www.inaturalist.org/) API or datasets
-- Backend: being decided in Sprint 2, with [Firebase](https://firebase.google.com/) as the leading option
-- Maps: being decided in Sprint 2, between [Mapbox](https://www.mapbox.com/) and [OpenFreeMap](https://openfreemap.org/)
+- Backend: [Supabase] (https://supabase.com/?utm_source=google&utm_medium=cpc&utm_campaign=23317752603&device=c&gad_source=1&gad_campaignid=23317752603&gbraid=0AAAAA_fjjDmycohlt6E6UcILpn-nZHNYX&gclid=Cj0KCQiArNTYBhCTARIsAFDons_OVmexwPlpcTXwp3QaE4RwLKUazxKdSFkVhZY2o1311J30bCuZeZEaAlEhEALw_wcB)
+- Maps: hybrid approach with MapLibre for mobile 
 
 <!-- TODO: update the backend and map lines once those decisions are made -->
 
@@ -44,17 +40,19 @@ User locations are never shown publicly.
 - [Node.js](https://nodejs.org/) LTS and npm
 - Git
 - One of these, to run the app:
-  - The **Expo Go** app on an iOS or Android phone
-  - An Android emulator ([Android Studio](https://docs.expo.dev/workflow/android-studio-emulator/)) or the iOS Simulator (Xcode, macOS only)
-  - A web browser
+ - The **Expo Go** app on an iOS or Android phone
+ - An Android emulator ([Android Studio](https://docs.expo.dev/workflow/android-studio-emulator/)) or the iOS Simulator (Xcode, macOS only)
+ - A web browser
+
+> **Windows:** Due to Windows path length limits, if a development build is being compiled, Florascape should be located as close to the root of your filesystem as possible. We recommend C:\Florascape. If building for an Android emulator, we also recommend that the Android SDK be located near the filesystem room, such as C:\Sdk
 
 > **Windows:** if PowerShell says `npm.ps1 cannot be loaded because running scripts is disabled`, run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once, then reopen the terminal.
 
 ### Run the app
 
 ```bash
-git clone https://github.com/LaurenMBell/cs46x_026.git
-cd cs46x_026
+git clone https://github.com/LaurenMBell/Florascape.git
+cd Florascape
 npm install
 npx expo start
 ```
