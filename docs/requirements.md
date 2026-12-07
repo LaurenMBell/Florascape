@@ -1,3 +1,5 @@
+Requirements.md
+
 # Requirements
 
 ## Problem statement
@@ -14,6 +16,7 @@ Priority labels below use stack ranking (1 is most important, 2 next most import
 - FR-7 (Must: supports personalized experience): Users can create profiles with favorite sightings pinned as well as all recent sightings. 
 - FR-8 (Must: supports scientific rigor): Users can propose alternative identified species names as opposed to the selected title. 
 - FR-9 (Must: supports citizen science): Users can participate in community events and challenges.
+- FR-10 (Must: supports education): Users can access additional information about species. 
 
 
 ## Non-functional requirements
@@ -26,7 +29,7 @@ Priority labels below use stack ranking (1 is most important, 2 next most import
 - C-3: Species identification depends on iNaturalist API or datasets. 
 
 ## Success metrics
-- By week 10, a user outside the team can install the app from the production target and complete the walking skeleton: take or upload a photo, get a species suggestion, save the sighting, and see it on the map.
+- By week 10, a user outside the team can install the app from the production target and complete the walking skeleton: take or upload a photo, manually select a species, save the sighting, and see it on the map.
 - Species identification returns a suggestion for a clear photo of a common plant or animal.
 - No other user can see a sighting's exact location (NFR-1), checked by an automated test.
 - CI runs on every pull request and passes on the submitted commit.
@@ -34,19 +37,13 @@ Priority labels below use stack ranking (1 is most important, 2 next most import
 ## Non-goals
 Training our own species identification model. We rely on the iNaturalist API or datasets (C-3).
 - Replacing iNaturalist as a scientific record or research database.
-- Implementing every planned feature in fall term. Fall term targets the MVP; the rest of the FRs follow in later terms.
+- Implementing planned features in fall term. Fall term targets the MVP; the rest of the FRs follow in later terms.
 - Web support beyond what Expo provides by default. iOS and Android are the focus.
 
 
 ## Open questions
-What backend service do we want to use? Owner: Nat Rurka, end of Sprint 2
-What are the specific gamified experiences we want to include in our Fall term MVP? Owner: Lauren Bell, end of Sprint 2
-What map provider do we want to use? Owner: Annie Luse, end of Sprint 2
-Relational or non-relational database? Owner: Lauren Bell
-How will users sign in (SSO or new accounts)? Owner: Annie Luse
-Plants only, or plants and animals?
+What are the specific gamified experiences we want to include in our Fall term MVP? Owner: Lauren Bell, before beginning of Sprint 5 
 How precise can shown locations be while still keeping user locations private (NFR-1)?
 How does iNaturalist handle inappropriate uploads, filtering, and storage, and what should we do the same way?
 What decides when an observation's displayed species changes after others propose alternatives (FR-8)?
-Jest or Mocha for testing?
-
+Testing frameworks need to be chosen, Mocha or Jest?
