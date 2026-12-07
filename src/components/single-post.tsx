@@ -8,23 +8,28 @@ type Props = {
   displayName: string;
   avatarUri?: string;
   imageUri?: string;
-  likes: number;
   sightedDate: string;
-  caption?: string;
+  description?: string;
   plantIdentification: string;
+  scientificName?: string;
+  likes: number;
+  liked: boolean;
+  onToggleLike: () => void;
 };
+
 
 export default function SinglePost({
   displayName,
   avatarUri,
   imageUri,
   likes,
+  liked,
+  onToggleLike,
   sightedDate,
-  caption,
+  description,
   plantIdentification,
+  scientificName,
 }: Props) {
-  const [liked, setLiked] = useState(false);
-  const likeCount = likes + (liked ? 1 : 0);
 
   return (
     <View style={styles.card}>
@@ -38,8 +43,8 @@ export default function SinglePost({
           <Text style={styles.date}>Sighted on: {sightedDate}</Text>
         </View>
 
-        <Pressable style={styles.likes} onPress={() => setLiked(!liked)} hitSlop={8}>
-          <Text style={styles.likeCount}>{likeCount}</Text>
+        <Pressable style={styles.likes} onPress={onToggleLike} hitSlop={8}>
+          <Text style={styles.likeCount}>{likes}</Text>
           <Ionicons
             name={liked ? 'heart' : 'heart-outline'}
             size={40}
@@ -55,21 +60,56 @@ export default function SinglePost({
               <View style={[styles.image, styles.imagePlaceholder]} />
             )}
 
-      {plantIdentification ? <Text style={styles.caption}>{plantIdentification}</Text> : null}
-      {caption ? <Text style={styles.caption}>{caption}</Text> : null}
+      <View style={styles.body}>
+        {plantIdentification ? (
+          <View style={styles.speciesRow}>
+            <View style={styles.speciesPill}>
+              <Ionicons name="leaf" size={14} color="#2e6b3a" />
+              <Text style={styles.plantIdentification}>{plantIdentification}</Text>
+            </View>
+            {scientificName ? (
+              <Text style={styles.scientificName} numberOfLines={1}>
+                {scientificName}
+              </Text>
+            ) : null}
+          </View>
+        ) : null}
+
+        {description ? <Text style={styles.description}>{description}</Text> : null}
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-   card: { width: '100%', gap: spacing.md },
-   header: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-   headerText: { flex: 1 },
-   username: typography.username,
-   date: typography.caption,
-   likes: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-   likeCount: { fontSize: 16, color: colors.textMuted },
-   image: { width: '100%', aspectRatio: 4 / 3, borderRadius: radius.md },
-   caption: typography.body,
-   imagePlaceholder: { backgroundColor: colors.surface },
- });
+  card: {
+    width: '100%',
+    gap: spacing.md,
+    padding: spacing.md,
+    backgroundColor: colors.cardBackground,
+    borderRadius: radius.md,
+  },
+  header: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  headerText: { flex: 1 },
+  username: typography.username,
+  date: typography.description,
+  likes: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  likeCount: { fontSize: 16, color: colors.textMuted },
+  image: { width: '100%', aspectRatio: 4 / 3, borderRadius: radius.md },
+  imagePlaceholder: { backgroundColor: colors.surface },
+
+  body: { gap: spacing.sm },
+  speciesRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flexWrap: 'wrap' },
+  speciesPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+    borderRadius: radius.full,
+    backgroundColor: colors.primarySoft,
+  },
+  plantIdentification: typography.scientificName,
+  scientificName: typography.scientificName,
+  description: typography.description,
+});
