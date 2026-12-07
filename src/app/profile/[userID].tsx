@@ -10,13 +10,14 @@ export default function UserProfileScreen() {
   return (
     <View style={styles.container}>
       <ProfileHeader
-        displayName={`User ${userID ?? ''}`}
+        displayName="test_usr"
         avatarUri={undefined}
-        friendCount={0}
+        friendCount={12}
+        totalSightings={34}
         favoritePlant="oregon grape"
-        totalSightings={0}
-        level={1}
-        xpProgress={0}
+        level={3}
+        xp={24000}
+        xpGoal={XP_GOAL}
       />
     </View>
   );

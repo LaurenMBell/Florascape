@@ -9,9 +9,7 @@ import SignOutButton from '@/components/sign-out-button';
 import { supabase } from '@/lib/supabase';
 import { PrimaryButton } from '@/components/buttons/primary-button';
 import { colors, radius, spacing, typography } from '@/constants/theme';
-
-// TODO: decide how much XP each level needs
-const XP_GOAL = 40000;
+import { XP_GOAL } from '@/constants/game';
 
 // TODO: replace with the user's real pinned sightings
 const SAMPLE_PINNED: PinnedSighting[] = [
@@ -125,6 +123,7 @@ export default function ProfileScreen() {
           level={userData.level ?? 1}
           xp={userData.experience ?? 0}
           xpGoal={XP_GOAL}
+          favoritePlant={userData.favorite_species ?? undefined}
         />
 
         <View style={styles.bioCard}>
@@ -151,17 +150,20 @@ export default function ProfileScreen() {
             </>
           ) : (
             <>
-              <Text style={typography.body}>{userData.biography || 'No bio yet.'}</Text>
+              <Text style={styles.bio}>{userData.biography || 'No bio yet.'}</Text>
               <Text style={typography.caption}>
                 {userData.is_public ? 'Public profile' : 'Private profile'}
               </Text>
               <PrimaryButton label="Edit Profile" onPress={swapEditing} />
-              <SignOutButton/>
             </>
           )}
         </View>
 
         <PinnedSightings sightings={SAMPLE_PINNED} />
+
+        <View style={styles.signOut}>
+          <SignOutButton />
+        </View>
       </ScrollView>
     </Screen>
   );
@@ -184,6 +186,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: colors.surfaceRaised,
     borderRadius: radius.md,
+  },
+  bio: {
+    ...typography.body,
+    textAlign: 'center',
   },
   bioInput: {
     ...typography.body,

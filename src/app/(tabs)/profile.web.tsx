@@ -6,6 +6,7 @@ import { ProfileHeader } from '@/components/profile-header';
 import SignOutButton from '@/components/sign-out-button';
 import { supabase } from '@/lib/supabase';
 import Button from '@/components/buttons/button';
+import { XP_GOAL } from '@/constants/game';
 
 type User = {
   uuid: string
@@ -108,12 +109,13 @@ export default function ProfileScreen() {
       <Text>PROFILE - WEB</Text>
       <ProfileHeader
         displayName={userData.username}
-        avatarUri={undefined}
-        friendCount={userData.friend_count}
-        favoritePlant={userData.favorite_species}
-        totalSightings={userData.total_sightings}
-        level={userData.level}
-        xpProgress={userData.experience}
+        avatarUri={userData.avatar_uri ?? undefined}
+        friendCount={userData.friend_count ?? 0}
+        totalSightings={userData.total_sightings ?? 0}
+        level={userData.level ?? 1}
+        xp={userData.experience ?? 0}
+        xpGoal={XP_GOAL}
+        favoritePlant={userData.favorite_species ?? undefined}
       />
       {isEditing ? <>{/* Conditional if. yes it's ugly*/}
         <TextInput
