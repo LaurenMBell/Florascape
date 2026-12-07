@@ -2,18 +2,22 @@ import * as ImagePicker from 'expo-image-picker';
 import * as Linking from 'expo-linking';
 import * as Location from 'expo-location';
 import { useEffect, useState } from 'react';
-import { Platform, StyleSheet, View, Pressable, ScrollView, Text, TextInput } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { supabase } from '@/lib/supabase';
+import {
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+import { Image } from 'expo-image';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { decode } from 'base64-arraybuffer';
+import { supabase } from '@/lib/supabase';
+import Screen from '@/components/screen';
+import { colors, radius, spacing, typography } from '@/constants/theme';
 
-import Button from '@/components/buttons/button';
-import ImageViewer from '@/components/image-viewer';
-
-import CircleButton from '@/components/buttons/circle-button';
-import IconButton from '@/components/buttons/icon-button';
-
-const PlaceholderImage = require('@/assets/images/upload_default.png');
 const BUCKET = 'sighting_upload_photos';
 
 type Organism = { scientific_name: string; common_name: string | null };
@@ -275,187 +279,334 @@ export default function UploadScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
+    <Screen>
       {showAppOptions ? (
         // POST UPLOAD: sighting details form
         <ScrollView
-          style={styles.scroll}
           contentContainerStyle={styles.formContent}
           keyboardShouldPersistTaps="handled"
         >
-          <ImageViewer imgSource={PlaceholderImage} selectedImage={asset?.uri} />
+          {asset ? (
+            <Image source={{ uri: asset.uri }} style={styles.photo} contentFit="cover" />
+          ) : null}
 
-          <Text style={styles.label}>Species</Text>
-          {species ? (
-            <Pressable
-              style={[styles.input, styles.selectedRow]}
-              onPress={() => {
-                setSpecies(null);
-                setSpeciesQuery('');
-              }}
-            >
-              <Text style={[styles.inputText, { flex: 1 }]}>{organismLabel(species)}</Text>
-              <Text style={styles.placeholder}>Change</Text>
-            </Pressable>
-          ) : (
-            <>
-              <TextInput
-                style={[styles.input, styles.inputText]}
-                value={speciesQuery}
-                onChangeText={setSpeciesQuery}
-                placeholder="Search by common or scientific name…"
-                placeholderTextColor="#777"
-                autoCapitalize="none"
-                autoCorrect={false}
-              />
-              {canSearch && (
-                <View style={styles.dropdown}>
-                  {searching ? (
-                    <Text style={[styles.placeholder, styles.dropdownItem]}>Searching…</Text>
-                  ) : speciesResults.length === 0 ? (
-                    <Text style={[styles.placeholder, styles.dropdownItem]}>No matches</Text>
-                  ) : (
-                    speciesResults.map((o) => (
-                      <Pressable
-                        key={o.scientific_name}
-                        style={styles.dropdownItem}
-                        onPress={() => setSpecies(o)}
-                      >
-                        <Text style={styles.inputText}>{organismLabel(o)}</Text>
-                      </Pressable>
-                    ))
-                  )}
+          <View style={styles.formCard}>
+            {/* Species */}
+            <Text style={styles.label}>Species</Text>
+            {species ? (
+              <Pressable
+                style={[styles.input, styles.selectedRow]}
+                onPress={() => {
+                  setSpecies(null);
+                  setSpeciesQuery('');
+                }}
+              >
+                <View style={styles.speciesPill}>
+                  <Ionicons name="leaf" size={14} color={colors.primary} />
+                  <Text style={styles.speciesName} numberOfLines={1}>
+                    {species.common_name ?? species.scientific_name}
+                  </Text>
                 </View>
-              )}
-            </>
-          )}
+                {species.common_name ? (
+                  <Text style={styles.scientificName} numberOfLines={1}>
+                    {species.scientific_name}
+                  </Text>
+                ) : (
+                  <View style={{ flex: 1 }} />
+                )}
+                <Text style={styles.changeText}>Change</Text>
+              </Pressable>
+            ) : (
+              <>
+                <View style={[styles.input, styles.searchRow]}>
+                  <Ionicons name="search" size={18} color={colors.textMuted} />
+                  <TextInput
+                    style={[styles.inputText, { flex: 1 }]}
+                    value={speciesQuery}
+                    onChangeText={setSpeciesQuery}
+                    placeholder="Search by common or scientific name…"
+                    placeholderTextColor={colors.textMuted}
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                  />
+                </View>
+                {canSearch && (
+                  <View style={styles.dropdown}>
+                    {searching ? (
+                      <Text style={[styles.mutedText, styles.dropdownItem]}>Searching…</Text>
+                    ) : speciesResults.length === 0 ? (
+                      <Text style={[styles.mutedText, styles.dropdownItem]}>No matches</Text>
+                    ) : (
+                      speciesResults.map((o, i) => (
+                        <Pressable
+                          key={o.scientific_name}
+                          style={({ pressed }) => [
+                            styles.dropdownItem,
+                            i > 0 && styles.dropdownDivider,
+                            pressed && styles.dropdownPressed,
+                          ]}
+                          onPress={() => setSpecies(o)}
+                        >
+                          <Text style={styles.inputText}>{organismLabel(o)}</Text>
+                        </Pressable>
+                      ))
+                    )}
+                  </View>
+                )}
+              </>
+            )}
 
-          <Text style={styles.label}>Caption</Text>
-          <TextInput
-            style={[styles.input, styles.captionInput, styles.inputText]}
-            value={description}
-            onChangeText={setDescription}
-            placeholder="What did you see? Tell us about it!"
-            placeholderTextColor="#777"
-            multiline
-            maxLength={280}
-          />
-
-          <Text style={styles.label}>Date and time</Text>
-          <TextInput
-            style={[styles.input, styles.inputText]}
-            value={timeText}
-            onChangeText={setTimeText}
-            placeholder="YYYY-MM-DD HH:MM"
-            placeholderTextColor="#777"
-          />
-
-          <Text style={styles.label}>Location</Text>
-          <View style={styles.coordRow}>
+            {/* Caption */}
+            <Text style={styles.label}>Caption</Text>
             <TextInput
-              style={[styles.input, styles.inputText, styles.coordInput]}
-              value={latText}
-              onChangeText={setLatText}
-              placeholder="Latitude"
-              placeholderTextColor="#777"
-              keyboardType="numbers-and-punctuation"
+              style={[styles.input, styles.inputText, styles.captionInput]}
+              value={description}
+              onChangeText={setDescription}
+              placeholder="What did you see? Tell us about it!"
+              placeholderTextColor={colors.textMuted}
+              multiline
+              maxLength={280}
             />
+
+            {/* Date and time */}
+            <Text style={styles.label}>Date and time</Text>
             <TextInput
-              style={[styles.input, styles.inputText, styles.coordInput]}
-              value={lngText}
-              onChangeText={setLngText}
-              placeholder="Longitude"
-              placeholderTextColor="#777"
-              keyboardType="numbers-and-punctuation"
+              style={[styles.input, styles.inputText]}
+              value={timeText}
+              onChangeText={setTimeText}
+              placeholder="YYYY-MM-DD HH:MM"
+              placeholderTextColor={colors.textMuted}
             />
+
+            {/* Location */}
+            <Text style={styles.label}>Location</Text>
+            <View style={styles.coordRow}>
+              <TextInput
+                style={[styles.input, styles.inputText, styles.coordInput]}
+                value={latText}
+                onChangeText={setLatText}
+                placeholder="Latitude"
+                placeholderTextColor={colors.textMuted}
+                keyboardType="numbers-and-punctuation"
+              />
+              <TextInput
+                style={[styles.input, styles.inputText, styles.coordInput]}
+                value={lngText}
+                onChangeText={setLngText}
+                placeholder="Longitude"
+                placeholderTextColor={colors.textMuted}
+                keyboardType="numbers-and-punctuation"
+              />
+            </View>
+            <Text style={styles.hint}>Filled in from your photo when it has location data.</Text>
           </View>
 
-          <View style={styles.optionsRow}>
-            <IconButton
-              icon={{
-                android: require('@expo/material-symbols/refresh.xml'),
-                ios: 'arrow.counterclockwise',
-                web: 'refresh',
-              }}
-              label="Reset"
+          {/* Actions */}
+          <View style={styles.buttonRow}>
+            <Pressable
               onPress={onReset}
-            />
-            <CircleButton onPress={onAddSighting} />
+              disabled={uploading}
+              accessibilityRole="button"
+              accessibilityLabel="Start over"
+              style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
+            >
+              <Ionicons name="refresh" size={22} color={colors.primaryDark} />
+            </Pressable>
+
+            <Pressable
+              onPress={onAddSighting}
+              disabled={uploading}
+              accessibilityRole="button"
+              style={({ pressed }) => [
+                styles.button,
+                styles.primaryButton,
+                (pressed || uploading) && styles.pressed,
+              ]}
+            >
+              {uploading ? (
+                <ActivityIndicator color={colors.onPrimary} />
+              ) : (
+                <>
+                  <Ionicons name="add" size={22} color={colors.onPrimary} />
+                  <Text style={styles.primaryButtonText}>Add sighting</Text>
+                </>
+              )}
+            </Pressable>
           </View>
         </ScrollView>
       ) : (
         // PRE UPLOAD: choose a photo source
-        <>
-          <View style={styles.imageContainer}>
-            <ImageViewer imgSource={PlaceholderImage} selectedImage={asset?.uri} />
-          </View>
-          <View style={styles.footerContainer}>
-            <View style={styles.mainButtonsCol}>
-              <Button theme="primary" label="Photo Library" onPress={pickImageAsync} />
-              <Button theme="primary" label="Camera" onPress={openCameraAsync} />
+        <View style={styles.pickScreen}>
+          <View style={styles.pickContent}>
+            <View style={styles.previewCard}>
+              <View style={styles.dropzone}>
+                <Ionicons name="leaf-outline" size={48} color={colors.primary} />
+                <Text style={styles.title}>Upload a sighting</Text>
+                <Text style={styles.subtitle}>Take a photo or choose one from your library</Text>
+              </View>
+            </View>
+
+            <View style={styles.buttonRow}>
+              <Pressable
+                onPress={pickImageAsync}
+                accessibilityRole="button"
+                style={({ pressed }) => [
+                  styles.button,
+                  styles.secondaryButton,
+                  pressed && styles.pressed,
+                ]}
+              >
+                <Ionicons name="images-outline" size={20} color={colors.primaryDark} />
+                <Text style={styles.secondaryButtonText}>Library</Text>
+              </Pressable>
+
+              <Pressable
+                onPress={openCameraAsync}
+                accessibilityRole="button"
+                style={({ pressed }) => [
+                  styles.button,
+                  styles.primaryButton,
+                  pressed && styles.pressed,
+                ]}
+              >
+                <Ionicons name="camera-outline" size={20} color={colors.onPrimary} />
+                <Text style={styles.primaryButtonText}>Camera</Text>
+              </Pressable>
             </View>
           </View>
-        </>
+        </View>
       )}
-    </SafeAreaView>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  /* ---------- pick screen ---------- */
+  pickScreen: {
     flex: 1,
-    backgroundColor: '#245809',
     alignItems: 'center',
     justifyContent: 'center',
+    padding: spacing.lg,
   },
-  scroll: {
-    alignSelf: 'stretch',
+  pickContent: {
+    width: '100%',
+    maxWidth: 420, // keeps it phone-sized on web
+    gap: spacing.lg,
   },
-  imageContainer: {
+  previewCard: {
+    width: '100%',
+    aspectRatio: 3 / 4,
+    padding: spacing.lg,
+    backgroundColor: colors.surfaceRaised,
+    borderRadius: radius.md,
+  },
+  dropzone: {
     flex: 1,
-    paddingTop: Platform.select({ web: 96, default: 20 }),
-  },
-  footerContainer: {
-    flex: 1 / 3,
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  mainButtonsCol: {
-    flexDirection: 'column',
-    gap: 12,
-  },
-  optionsRow: {
     alignItems: 'center',
     justifyContent: 'center',
-    flexDirection: 'row',
-    marginTop: 20,
+    gap: spacing.sm,
+    padding: spacing.lg,
+    borderWidth: 2,
+    borderStyle: 'dashed',
+    borderColor: colors.primary,
+    borderRadius: radius.md,
   },
+  title: typography.username,
+  subtitle: { ...typography.caption, textAlign: 'center' },
+
+  /* ---------- form ---------- */
   formContent: {
-    alignItems: 'stretch',
-    paddingHorizontal: 24,
-    paddingTop: Platform.select({ web: 48, default: 12 }),
-    paddingBottom: 48,
-    gap: 6,
+    width: '100%',
+    maxWidth: 420,
+    alignSelf: 'center',
+    padding: spacing.lg,
+    paddingBottom: spacing.xl * 2,
+    gap: spacing.lg,
   },
-  label: { color: '#fff', fontSize: 16, fontWeight: '600', marginTop: 12 },
+  photo: {
+    width: '100%',
+    aspectRatio: 4 / 3,
+    borderRadius: radius.md,
+  },
+  formCard: {
+    padding: spacing.lg,
+    gap: spacing.sm,
+    backgroundColor: colors.surfaceRaised,
+    borderRadius: radius.md,
+  },
+  label: { ...typography.username, marginTop: spacing.sm },
   input: {
-    backgroundColor: '#fff',
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
+    backgroundColor: colors.white,
+    borderRadius: radius.sm,
+    borderWidth: 1,
+    borderColor: colors.primaryTint,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm + 2,
   },
-  inputText: { color: '#111', fontSize: 16 },
-  placeholder: { color: '#777', fontSize: 16 },
-  captionInput: { minHeight: 70, textAlignVertical: 'top' },
-  dropdown: { backgroundColor: '#fff', borderRadius: 10, overflow: 'hidden' },
-  dropdownItem: { paddingHorizontal: 12, paddingVertical: 12 },
-  coordRow: { flexDirection: 'row', gap: 8 },
+  inputText: { ...typography.body, lineHeight: undefined },
+  mutedText: { ...typography.body, color: colors.textMuted },
+  hint: typography.caption,
+  captionInput: { minHeight: 80, textAlignVertical: 'top' },
+  searchRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  coordRow: { flexDirection: 'row', gap: spacing.sm },
   coordInput: { flex: 1 },
-  selectedRow: { flexDirection: 'row', alignItems: 'center' },
+
+  // species search results
+  dropdown: {
+    backgroundColor: colors.white,
+    borderRadius: radius.sm,
+    borderWidth: 1,
+    borderColor: colors.primaryTint,
+    overflow: 'hidden',
+  },
+  dropdownItem: { paddingHorizontal: spacing.md, paddingVertical: spacing.md },
+  dropdownDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.primaryTint },
+  dropdownPressed: { backgroundColor: colors.primarySoft },
+
+  // chosen species, same look as the feed's species pill
+  selectedRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  speciesPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexShrink: 1,
+    gap: spacing.xs,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+    borderRadius: radius.pill,
+    backgroundColor: colors.primarySoft,
+  },
+  speciesName: { ...typography.species, flexShrink: 1 },
+  scientificName: { ...typography.scientificName, flex: 1 },
+  changeText: { ...typography.body, color: colors.primary, fontWeight: '600' },
+
+  /* ---------- buttons ---------- */
+  buttonRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  button: {
+    flex: 1,
+    height: 52,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.sm,
+    borderRadius: radius.pill,
+  },
+  iconButton: {
+    width: 52,
+    height: 52,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radius.pill,
+    backgroundColor: colors.primarySoft,
+  },
+  primaryButton: { backgroundColor: colors.primary },
+  secondaryButton: { backgroundColor: colors.primarySoft },
+  primaryButtonText: { fontSize: 16, fontWeight: '600', color: colors.onPrimary },
+  secondaryButtonText: { fontSize: 16, fontWeight: '600', color: colors.primaryDark },
+  pressed: { opacity: 0.8 },
 });
 
 /*
-tutorials and docs used: 
+tutorials and docs used:
 - https://medium.com/@YAGNIK09/react-native-file-image-picker-with-expo-documentpicker-imagepicker-camera-2b3699b3db99
 - https://docs.expo.dev/versions/latest/sdk/imagepicker/
 - https://supabase.com/blog/react-native-storage
