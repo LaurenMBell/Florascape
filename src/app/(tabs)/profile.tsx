@@ -150,17 +150,20 @@ export default function ProfileScreen() {
             </>
           ) : (
             <>
-              <Text style={typography.body}>{userData.biography || 'No bio yet.'}</Text>
+              <Text style={styles.bio}>{userData.biography || 'No bio yet.'}</Text>
               <Text style={typography.caption}>
                 {userData.is_public ? 'Public profile' : 'Private profile'}
               </Text>
               <PrimaryButton label="Edit Profile" onPress={swapEditing} />
-              <SignOutButton/>
             </>
           )}
         </View>
 
         <PinnedSightings sightings={SAMPLE_PINNED} />
+
+        <View style={styles.signOut}>
+          <SignOutButton />
+        </View>
       </ScrollView>
     </Screen>
   );
@@ -183,6 +186,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: colors.surfaceRaised,
     borderRadius: radius.md,
+  },
+  bio: {
+    ...typography.body,
+    textAlign: 'center',
   },
   bioInput: {
     ...typography.body,
